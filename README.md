@@ -156,6 +156,8 @@ Erasing and programming replace what a device holds, and cannot be undone. A dev
 
 Like any software, pyflashgui can have faults, so do not rely on it alone to say that a device holds what was meant. Where a mistake could hurt someone or damage equipment, keep a way to stop that equipment within reach.
 
+If you find pyflashgui doing something unsafe -- erasing or programming a target when it should have asked first, or after you declined, or not stopping what it says it stopped -- open an issue.
+
 ## Licence
 
 pyflashgui is free software, provided under the Apache License 2.0, without warranty of any kind; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
