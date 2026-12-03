@@ -346,3 +346,33 @@ def test_a_verification_is_a_sentence():
         "Verify failed: 3 bytes differ of 100. The first is at 08000010, "
         "where the file has AB and the target has 00."
     )
+
+
+def test_hidapi_is_started_on_the_gui_thread_on_macos_only(monkeypatch):
+    import sys
+    import threading
+    import types
+
+    from pyflashgui.core import flasher as flasher_module
+
+    asked_from = []
+    fake = types.SimpleNamespace(enumerate=lambda: asked_from.append(threading.current_thread()))
+    monkeypatch.setitem(sys.modules, "hid", fake)
+    assert flasher_module.start_hid_here("darwin")
+    assert asked_from == [threading.current_thread()]
+    assert not flasher_module.start_hid_here("win32")
+    assert not flasher_module.start_hid_here("linux")
+    assert len(asked_from) == 1
+
+
+def test_a_hidapi_that_will_not_start_costs_only_the_start(monkeypatch):
+    import sys
+    import types
+
+    from pyflashgui.core import flasher as flasher_module
+
+    def broken():
+        raise OSError("no HID manager")
+
+    monkeypatch.setitem(sys.modules, "hid", types.SimpleNamespace(enumerate=broken))
+    assert not flasher_module.start_hid_here("darwin")

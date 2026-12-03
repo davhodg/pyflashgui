@@ -14,6 +14,7 @@ connection of its own, so two panes cannot be talking to the same probe.
 
 from __future__ import annotations
 
+import sys
 import threading
 import time
 from collections import deque
@@ -113,6 +114,30 @@ def verification_text(result: Verification) -> str:
     )
 
 
+def start_hid_here(platform: str | None = None) -> bool:
+    """On macOS, list the HID devices once, from the thread this is called on.
+
+    pyOCD looks for CMSIS-DAP probes through hidapi, and on macOS the first
+    list hidapi makes sets up Apple's HID manager on whatever thread asked.
+    Asked first from the worker, the process stops with an illegal
+    instruction, so it is asked first here, from the GUI thread, before the
+    worker exists. Elsewhere there is nothing to do, and pyOCD stays unimported
+    until it is needed.
+
+    True if hidapi was started. A failure costs only the start: pyOCD's own
+    search reports the problem when probes are looked for.
+    """
+    if (sys.platform if platform is None else platform) != "darwin":
+        return False
+    try:
+        import hid
+
+        hid.enumerate()
+    except Exception:  # missing or broken: pyOCD will say so
+        return False
+    return True
+
+
 class Flasher(QObject):
     #: The probes plugged in, as a list of ProbeInfo, after ``refresh_probes``.
     probes_changed = Signal(list)
@@ -163,6 +188,7 @@ class Flasher(QObject):
         #: The probes found when they were last looked for.
         self.probes_found: list = []
         self._cancel = threading.Event()
+        start_hid_here()
         self._worker = Worker(self)
         self._last_progress = -1.0
         self._shut = False
