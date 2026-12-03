@@ -1,0 +1,71 @@
+name: More platforms
+
+# The platforms pyflashgui is not released for but may well run on: macOS on
+# Apple silicon and Intel, and Windows and Linux on Arm. Tried on Python 3.14,
+# where every library pyflashgui needs has a ready-made download.
+#
+# Called by ci.yml for every release tag, every run by hand and every pull
+# request; ordinary pushes do not run it, so they do not wait for four more
+# machines. Publishing does not wait for it either: these platforms are not
+# claimed, so a failure here is something to know about, not a reason to hold
+# a release back. On its own, on demand: Actions tab > More platforms > Run
+# workflow, or
+#
+#   gh workflow run platforms.yml
+#
+# The steps mirror the test job in ci.yml, less the lint (the same on every
+# platform).
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test on ${{ matrix.name }}, Python 3.14
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS Apple silicon, os: macos-latest, arch: arm64 }
+          - { name: macOS Intel, os: macos-15-intel, arch: x64 }
+          - { name: Linux Arm, os: ubuntu-24.04-arm, arch: arm64 }
+          # x64 Python, run by Windows' own emulation: capstone, cmsis-pack-manager,
+          # hidapi and libusb-package, which pyOCD needs, have no Windows Arm
+          # download, so an Arm Python cannot install pyflashgui without
+          # building them. The x64 Python is what works on such a machine.
+          - { name: Windows Arm, os: windows-11-arm, arch: x64 }
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          architecture: ${{ matrix.arch }}
+          cache: pip
+
+      - name: Install
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
+
+      # Qt needs a display. The tests already ask for the offscreen platform,
+      # but Linux runners also lack the X libraries Qt links against.
+      - name: Install Qt's Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libxkbcommon-x11-0 libxcb-cursor0 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-xinerama0
+
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q -n auto tests
+
+      - name: Self test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pyflashgui --selftest
