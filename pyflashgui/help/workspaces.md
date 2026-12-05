@@ -21,5 +21,6 @@ Each workspace is a folder of its own, under pyflashgui's:
 |---|---|
 | Windows | `%APPDATA%\pyflashgui` |
 | Linux | `~/.config/pyflashgui` |
+| macOS | `~/Library/Application Support/pyflashgui` |
 
 *File > Workspace > Open folder* opens the one in use.

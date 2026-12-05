@@ -8,7 +8,7 @@
 [![release](https://img.shields.io/github/v/release/davhodg/pyflashgui)](https://github.com/davhodg/pyflashgui/releases)
 [![PyPI](https://img.shields.io/pypi/v/pyflashgui)](https://pypi.org/project/pyflashgui/)
 ![python](https://img.shields.io/badge/python-3.12+-blue)
-![platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
+![platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 ![license](https://img.shields.io/badge/license-Apache--2.0-green)
 
 A graphical flash programming tool. It works with any debug probe [pyOCD](https://pyocd.io) supports, for Arm Cortex-M targets: CMSIS-DAP probes such as the Raspberry Pi Debug Probe, DAPLink, NXP MCU-Link and Atmel-ICE, TI XDS110 and the probes built into many development boards, as well as ST-Link and J-Link. With a J-Link it can also use SEGGER's J-Link Commander, for the many other devices that supports.
@@ -34,6 +34,8 @@ To update it:
 ```
 pip install --upgrade pyflashgui
 ```
+
+Windows and Linux on x86-64, Linux on ARM64 (a Raspberry Pi with a 64-bit system, for one) and macOS on Apple silicon or Intel: the [README](https://github.com/davhodg/pyflashgui#supported-systems) has the Python versions for each.
 
 **Python 3.15 on Windows is not supported yet:** libraries pyOCD needs there have not been released for 3.15. Use 3.14, 3.13 or 3.12 until they have.
 

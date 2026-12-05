@@ -75,16 +75,25 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python -m pyflashgui --selftest
 
-  # macOS, and Windows and Linux on Arm, from their own workflow: where
-  # something may be published -- a release tag, or a run by hand, which is the
-  # check before tagging -- and for a pull request, whose author most likely
-  # cannot try those machines before it is merged. Nothing waits for it.
+  # macOS and Linux on Arm, the other supported systems, and Windows on Arm,
+  # which is not one, each from a workflow of its own: where something may be
+  # published -- a release tag, or a run by hand, which is the check before
+  # tagging -- and for a pull request, whose author most likely cannot try
+  # those machines before it is merged. Nothing waits for either: a failure
+  # there is looked into, not a reason to hold a release back.
   platforms:
     name: More platforms
     if: >-
       startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
       || github.event_name == 'pull_request'
     uses: ./.github/workflows/platforms.yml
+
+  windows-arm:
+    name: Windows on Arm
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+      || github.event_name == 'pull_request'
+    uses: ./.github/workflows/windows-arm.yml
 
   # The installer is only built for a release: nothing about the packaging
   # changes between tags, and nobody installs from an ordinary push. Push a

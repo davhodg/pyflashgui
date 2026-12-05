@@ -8,7 +8,7 @@
 [![release](https://img.shields.io/github/v/release/davhodg/pyflashgui)](https://github.com/davhodg/pyflashgui/releases)
 [![PyPI](https://img.shields.io/pypi/v/pyflashgui)](https://pypi.org/project/pyflashgui/)
 ![python](https://img.shields.io/badge/python-3.12+-blue)
-![platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
+![platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 ![license](https://img.shields.io/badge/license-Apache--2.0-green)
 
 A graphical flash programming tool. It works with any debug probe [pyOCD](https://pyocd.io) supports, for Arm Cortex-M targets: CMSIS-DAP probes such as the Raspberry Pi Debug Probe, DAPLink, NXP MCU-Link and Atmel-ICE, TI XDS110 and the probes built into many development boards, as well as ST-Link and J-Link. With a J-Link it can also use SEGGER's J-Link Commander, for the many other devices that supports.
@@ -93,9 +93,21 @@ sudo apt install libxcb-cursor0
 
 Without it pyflashgui stops as it starts, naming the package that is missing.
 
-**Where your own files are kept** is the same whichever way it was installed: your workspaces and settings are in `%APPDATA%\pyflashgui` on Windows and `~/.config/pyflashgui` on Linux. Upgrading and uninstalling leave that folder alone.
+**Where your own files are kept** is the same whichever way it was installed: your workspaces and settings are in `%APPDATA%\pyflashgui` on Windows, `~/.config/pyflashgui` on Linux and `~/Library/Application Support/pyflashgui` on macOS. Upgrading and uninstalling leave that folder alone.
 
 **Uninstalling**, for each of the three, is in the manual: [Uninstalling](pyflashgui/help/uninstalling.md), also under *Help > Documentation*.
+
+## Supported systems
+
+| System | Python |
+|---|---|
+| Windows 10 or 11, x86-64 | 3.12 to 3.14 (3.15 not yet: see above) |
+| Windows 10 or 11, x86-64, with the [installer](https://github.com/davhodg/pyflashgui/releases/latest) | its own Python 3.14: nothing else to install |
+| Linux, x86-64 | 3.12 to 3.15 |
+| Linux, ARM64 (glibc 2.39 or later: Ubuntu 24.04, Debian 13, Raspberry Pi OS trixie) | 3.14 |
+| macOS, Apple silicon or Intel | 3.14 |
+
+CI tests Windows and Linux on x86-64 on every push, and Linux on ARM64 and macOS for each release. Linux on ARM64 and macOS have not yet been tried with a real probe. On macOS pyflashgui is installed with pip; the launchers in a clone are for Windows and Linux.
 
 ## Probes
 
@@ -103,9 +115,9 @@ Every probe is reached through [pyOCD](https://pyocd.io), which has a driver for
 
 | Probe | How pyOCD talks to it | What to install | Worth knowing |
 |---|---|---|---|
-| **CMSIS-DAP probes** | Arm's open CMSIS-DAP protocol | Windows: nothing. Linux: a udev rule. | The widest choice, and the one to pick when there is a choice. |
-| **ST-Link** v2, v2-1 and v3 | ST's own protocol | Windows: ST's USB driver, where Windows has none for it. Linux: a udev rule. | Recent ST-Link firmware reaches only STM32 targets: for any other maker's device, use another probe. Firmware V2J24 or newer. |
-| **J-Link** | SEGGER's own library, or CMSIS-DAP for a J-Link switched to that mode | SEGGER's J-Link software, on Windows and on Linux. | In its own mode it is not offered until that software is installed. Current J-Link BASE, PLUS, EDU, ULTRA+ and PRO models can be set to start as a CMSIS-DAP probe instead, with SEGGER's Configurator, and are then used like any other. |
+| **CMSIS-DAP probes** | Arm's open CMSIS-DAP protocol | Windows and macOS: nothing. Linux: a udev rule. | The widest choice, and the one to pick when there is a choice. |
+| **ST-Link** v2, v2-1 and v3 | ST's own protocol | Windows: ST's USB driver, where Windows has none for it. macOS: nothing. Linux: a udev rule. | Recent ST-Link firmware reaches only STM32 targets: for any other maker's device, use another probe. Firmware V2J24 or newer. |
+| **J-Link** | SEGGER's own library, or CMSIS-DAP for a J-Link switched to that mode | SEGGER's J-Link software, on Windows, Linux and macOS. | In its own mode it is not offered until that software is installed. Current J-Link BASE, PLUS, EDU, ULTRA+ and PRO models can be set to start as a CMSIS-DAP probe instead, with SEGGER's Configurator, and are then used like any other. |
 | **Picoprobe** | The original Raspberry Pi Pico probe firmware | Linux: a udev rule. | The Pico's current debug probe firmware is CMSIS-DAP instead, and is the one to have. |
 
 CMSIS-DAP is a protocol and not a product, so a great many probes speak it. Among those pyOCD's documentation names:

@@ -1,15 +1,15 @@
 name: More platforms
 
-# The platforms pyflashgui is not released for but may well run on: macOS on
-# Apple silicon and Intel, and Windows and Linux on Arm. Tried on Python 3.14,
-# where every library pyflashgui needs has a ready-made download.
+# The supported systems beyond Windows and Linux on x86-64: macOS on Apple
+# silicon and Intel, and Linux on Arm. Tried on Python 3.14, the version the
+# README lists for them. Windows on Arm, which is not a supported system, has a
+# workflow of its own, windows-arm.yml.
 #
 # Called by ci.yml for every release tag, every run by hand and every pull
-# request; ordinary pushes do not run it, so they do not wait for four more
-# machines. Publishing does not wait for it either: these platforms are not
-# claimed, so a failure here is something to know about, not a reason to hold
-# a release back. On its own, on demand: Actions tab > More platforms > Run
-# workflow, or
+# request; ordinary pushes do not run it, so they do not wait for three more
+# machines. Publishing does not wait for it: a failure here is looked into,
+# not a reason to hold a release back. On its own, on demand: Actions tab >
+# More platforms > Run workflow, or
 #
 #   gh workflow run platforms.yml
 #
@@ -30,21 +30,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macOS Apple silicon, os: macos-latest, arch: arm64 }
-          - { name: macOS Intel, os: macos-15-intel, arch: x64 }
-          - { name: Linux Arm, os: ubuntu-24.04-arm, arch: arm64 }
-          # x64 Python, run by Windows' own emulation: capstone, cmsis-pack-manager,
-          # hidapi and libusb-package, which pyOCD needs, have no Windows Arm
-          # download, so an Arm Python cannot install pyflashgui without
-          # building them. The x64 Python is what works on such a machine.
-          - { name: Windows Arm, os: windows-11-arm, arch: x64 }
+          - { name: macOS Apple silicon, os: macos-latest }
+          - { name: macOS Intel, os: macos-15-intel }
+          - { name: Linux Arm, os: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
-          architecture: ${{ matrix.arch }}
           cache: pip
 
       - name: Install

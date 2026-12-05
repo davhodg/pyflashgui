@@ -1,0 +1,48 @@
+name: Windows on Arm
+
+# Windows 11 on Arm, which is not a supported system: kept apart from
+# platforms.yml, whose machines are. Tried to see whether it still works, so
+# that a change which breaks it is noticed, not to claim it.
+#
+# x64 Python, run by Windows' own emulation: capstone, cmsis-pack-manager,
+# hidapi and libusb-package, which pyOCD needs, have no Windows Arm download,
+# so an Arm Python cannot install pyflashgui without building them. The x64
+# Python is what works on such a machine.
+#
+# Called by ci.yml for every release tag, every run by hand and every pull
+# request, as platforms.yml is. Publishing does not wait for it. On its own,
+# on demand: Actions tab > Windows on Arm > Run workflow, or
+#
+#   gh workflow run windows-arm.yml
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test on Windows Arm, x64 Python 3.14
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          architecture: x64
+          cache: pip
+
+      - name: Install
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
+
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q -n auto tests
+
+      - name: Self test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pyflashgui --selftest

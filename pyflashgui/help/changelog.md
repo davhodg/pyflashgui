@@ -9,6 +9,17 @@ since the last version, and comes out in the next one.
 
 ## [Unreleased]
 
+### Added
+
+- **macOS, and Linux on ARM64**, as supported systems, with Python 3.14: macOS on Apple
+  silicon or Intel, installed with pip, and Linux on ARM64 such as a Raspberry Pi with a 64-bit
+  system. The README lists the Python versions for each system. CI tests them for each release.
+
+### Fixed
+
+- On macOS, looking for probes no longer stops pyflashgui with an illegal instruction: hidapi
+  is started from the window's own thread before anything is looked for in the background.
+
 ## [0.2.5] - 2026-11-19
 
 ### Changed

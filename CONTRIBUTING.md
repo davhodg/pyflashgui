@@ -81,8 +81,11 @@ the code already says what.
 
 `.github/workflows/ci.yml` runs the tests and lint on every push: the latest Python on Windows and
 Linux, and the oldest supported Python on Linux as well, since bugs that only appear on the floor
-are real but rarely platform specific. The installer is built only for a release -- push a `v*`
-tag, or start the workflow by hand from the Actions tab.
+are real but rarely platform specific. `.github/workflows/platforms.yml` adds macOS on Apple
+silicon and Intel and Linux on Arm, and `windows-arm.yml` Windows on Arm, which is not a supported
+system, for each release, each run by hand and each pull request; publishing waits for neither.
+The installer is built only for a release -- push a `v*` tag, or start the workflow by hand from
+the Actions tab.
 
 `python build/screenshots.py` regenerates `pyflashgui/help/main-window.png`, the screenshot in the
 README and on PyPI, from the simulated probe. Run it when what the main window
