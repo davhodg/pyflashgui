@@ -70,7 +70,7 @@ class ReadDialog(QDialog):
         self.region.setAccessibleName("Region")
         for region in self._regions:
             self.region.addItem(
-                f"{region.name} ({region.kind}, {size_text(region.length)} at {region.start:08X})"
+                f"{region.name} ({region.kind}, {size_text(region.length)} at 0x{region.start:08X})"
             )
         self.region.addItem(OTHER)
 
@@ -100,8 +100,8 @@ class ReadDialog(QDialog):
         form = QFormLayout()
         if self._regions:
             form.addRow("Region:", self.region)
-        form.addRow("Address:", self.address)
-        form.addRow("Length:", self.length)
+        form.addRow("Address (hex):", self.address)
+        form.addRow("Length (hex):", self.length)
         form.addRow("", self.size)
         if can_skip_setup:
             form.addRow("", self.skip_setup)

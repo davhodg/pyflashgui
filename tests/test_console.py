@@ -137,7 +137,7 @@ def test_what_was_not_done_is_raised_with_the_event_logs_words(flash, tmp_path):
         flash.read(FLASH_AT, 4)
     flash.connect()
     with pytest.raises(
-        ScriptError, match=r"Not written: 08000000 is flash \(flash\), and flash is programmed"
+        ScriptError, match=r"Not written: 0x08000000 is flash \(flash\), and flash is programmed"
     ):
         flash.write(FLASH_AT, b"\x00")
     with pytest.raises(ScriptError, match="Not programmed: "):
@@ -146,7 +146,7 @@ def test_what_was_not_done_is_raised_with_the_event_logs_words(flash, tmp_path):
         flash.program(str(tmp_path / "missing.hex"))
     with pytest.raises(ScriptError, match="give both an address and a length"):
         flash.erase(FLASH_AT)
-    with pytest.raises(ScriptError, match="The target has no memory at 30000000"):
+    with pytest.raises(ScriptError, match="The target has no memory at 0x30000000"):
         flash.read(0x3000_0000, 4)
     with pytest.raises(ScriptError, match="Disconnect first"):
         flash.connect(target="sim_dual")

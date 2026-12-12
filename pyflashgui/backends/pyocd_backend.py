@@ -269,7 +269,7 @@ class PyocdConnection(Connection):
             # nothing, and that would be reported as done.
             if not any(r.start <= start and start + length <= r.end for r in flash):
                 raise BackendError(
-                    f"{start:08X} to {start + length - 1:08X} is not all within one "
+                    f"0x{start:08X} to 0x{start + length - 1:08X} is not all within one "
                     "region of the target's flash."
                 )
         self._from_reset()
@@ -346,7 +346,7 @@ class PyocdConnection(Connection):
                 while data:
                     region = target.memory_map.get_region_for_address(address)
                     if region is None or not (region.is_flash or region.is_writable):
-                        raise BackendError(f"{address:08X} cannot be written.")
+                        raise BackendError(f"0x{address:08X} cannot be written.")
                     # pyOCD's regions end at their last byte, not after it.
                     count = min(len(data), region.end - address + 1)
                     if not region.is_flash:
@@ -379,7 +379,7 @@ class PyocdConnection(Connection):
         try:
             return bytes(target.read_memory_block8(address, length))
         except Exception as exc:
-            raise _said(f"Reading {length} bytes at {address:08X}", exc) from exc
+            raise _said(f"Reading {length} bytes at 0x{address:08X}", exc) from exc
 
     def write(self, address: int, data: bytes) -> None:
         target = self._target()
@@ -388,7 +388,7 @@ class PyocdConnection(Connection):
             # pyOCD may hold writes back to send together: these are sent now.
             target.flush()
         except Exception as exc:
-            raise _said(f"Writing {len(data)} bytes at {address:08X}", exc) from exc
+            raise _said(f"Writing {len(data)} bytes at 0x{address:08X}", exc) from exc
 
     def reset(self, halt: bool = False, kind: str = RESET_DEFAULT) -> str | None:
         from pyocd.core.target import Target

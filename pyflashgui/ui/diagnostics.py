@@ -70,7 +70,7 @@ def connection(window) -> list[str]:
             lines.append(f"reset way chosen: {window.files_view.reset_kind()}")
         erased = window.ctx.settings.get(f"{ERASED_KEY}.{target}", None)
         if erased not in (None, ""):
-            lines.append(f"erased flash chosen to read as {int(erased):02X}")
+            lines.append(f"erased flash chosen to read as 0x{int(erased):02X}")
     return lines
 
 
@@ -86,13 +86,13 @@ def memory_map(window) -> list[str]:
     """The target's memory as pyflashgui has it, and where what is ticked lands."""
     lines = []
     for region in window.flasher.regions:
-        extra = [f"erased {region.erased:02X}"] if region.kind == FLASH else []
+        extra = [f"erased 0x{region.erased:02X}"] if region.kind == FLASH else []
         if region.sector_size:
             extra.append(f"sectors {size_text(region.sector_size)}")
         if region.alias_of:
             extra.append(f"the same memory as {region.alias_of}")
         lines.append(
-            f"{region.name}: {region.kind} {region.start:08X} to {region.end - 1:08X}, "
+            f"{region.name}: {region.kind} 0x{region.start:08X} to 0x{region.end - 1:08X}, "
             f"{size_text(region.length)}" + (f"; {', '.join(extra)}" if extra else "")
         )
     if not lines:
@@ -115,7 +115,7 @@ def files(window) -> list[str]:
             else (f"read from {entry.target}" if entry.is_read else "file")
         )
         shape = (
-            f"{image.format} {image.address:08X}, {size_text(image.size)}, "
+            f"{image.format} 0x{image.address:08X}, {size_text(image.size)}, "
             f"{len(image.segments)} segment(s)"
             if image is not None and image.segments
             else "not read"

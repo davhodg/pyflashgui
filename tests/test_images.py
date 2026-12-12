@@ -232,4 +232,7 @@ def test_the_summary_says_what_was_read_and_where_it_goes(tmp_path):
     path = tmp_path / "app.hex"
     path.write_text(binfile().as_ihex())
     said = images.read(str(path)).summary()
-    assert said == "app.hex: Intel HEX, 288 bytes, 2 segments [08000000+256, 08004000+32]"
+    assert said == (
+        "app.hex: Intel HEX, 288 bytes, 2 segments "
+        "[0x08000000 to 0x080000FF, 0x08004000 to 0x0800401F]"
+    )

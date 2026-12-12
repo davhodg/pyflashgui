@@ -112,7 +112,7 @@ def test_erase_chip_by_itself(connection):
 def test_a_file_that_does_not_fit_leaves_the_target_as_it_was(connection):
     connection.program([Segment(FLASH_AT, pattern(64))])
     too_far = [Segment(FLASH_AT, b"\x00" * 64), Segment(0x4000_0000, b"\x00")]
-    with pytest.raises(BackendError, match="no memory at 40000000"):
+    with pytest.raises(BackendError, match="no memory at 0x40000000"):
         connection.program(too_far)
     assert connection.read(FLASH_AT, 64) == pattern(64)
 

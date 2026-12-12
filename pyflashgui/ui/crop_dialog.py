@@ -66,9 +66,9 @@ class CropDialog(QDialog):
         self.erased_as.setToolTip(ERASED_TIP)
         self.erased_as.setAccessibleName("Erased flash reads as")
         for text, value in (
-            (f"As the target says ({erased_said:02X})", None),
-            ("FF", 0xFF),
-            ("00", 0x00),
+            (f"As the target says (0x{erased_said:02X})", None),
+            ("0xFF", 0xFF),
+            ("0x00", 0x00),
         ):
             self.erased_as.addItem(text, value)
         self.erased_as.setCurrentIndex(max(self.erased_as.findData(erased_chosen), 0))
@@ -93,8 +93,8 @@ class CropDialog(QDialog):
         form.addRow(self.erased)
         form.addRow("Erased flash reads as:", self.erased_as)
         form.addRow(self.range)
-        form.addRow("Start:", self.start)
-        form.addRow("Length:", self.length)
+        form.addRow("Start (hex):", self.start)
+        form.addRow("Length (hex):", self.length)
 
         self.buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         icons.beside(self.buttons.button(QDialogButtonBox.Ok), icons.CROP).setText("Crop")
@@ -104,7 +104,7 @@ class CropDialog(QDialog):
 
         layout = QVBoxLayout(self)
         said = QLabel(
-            f"A shorter copy of these {size_text(len(data))} from {address:08X}. It joins "
+            f"A shorter copy of these {size_text(len(data))} from 0x{address:08X}. It joins "
             "the Files list, named after what it is cropped from, to look at, compare or save."
         )
         said.setWordWrap(True)
@@ -139,12 +139,12 @@ class CropDialog(QDialog):
         end = self._address + len(self._data)
         if start is None or not self._address <= start < end:
             return self._refuse(
-                f"The start wants an address from {self._address:08X} to {end - 1:08X}."
+                f"The start wants an address from 0x{self._address:08X} to 0x{end - 1:08X}."
             )
         if length is None or length <= 0:
             return self._refuse("The length wants a hexadecimal number of bytes, such as 1000.")
         if start + length > end:
-            return self._refuse(f"That runs past the end of what is shown, at {end - 1:08X}.")
+            return self._refuse(f"That runs past the end of what is shown, at 0x{end - 1:08X}.")
         offset = start - self._address
         return start, self._data[offset : offset + length]
 
@@ -163,7 +163,7 @@ class CropDialog(QDialog):
         else:
             start, kept = made
             self.kept.setText(
-                f"Keeps {start:08X} to {start + len(kept) - 1:08X}, {size_text(len(kept))}."
+                f"Keeps 0x{start:08X} to 0x{start + len(kept) - 1:08X}, {size_text(len(kept))}."
             )
         self.buttons.button(QDialogButtonBox.Ok).setEnabled(made is not None)
 

@@ -42,7 +42,7 @@ def test_the_bytes_that_differ_are_counted_and_the_first_is_found():
     assert (made.different, made.first) == (3, 0x23)
     assert made.run_from(0x23) == 2 and made.run_from(0x80) == 1
     assert comparison_text(made) == (
-        "Compared with app.hex: 3 bytes differ of 256 bytes, the first at 08000023."
+        "Compared with app.hex: 3 bytes differ of 256 bytes, the first at 0x08000023."
     )
 
 
@@ -121,11 +121,11 @@ def test_a_difference_is_said_with_both_sides_of_it():
     wanted[0x10:0x12] = b"\x12\x34"
     made = compare(BASE, bytes(data), image((BASE, bytes(wanted))))
     assert difference_text(made, bytes(data), 0x10) == (
-        "Differs at 08000010 for 2 bytes: here it is FF FF, in app.hex 12 34."
+        "Differs at 0x08000010 for 2 bytes: here it is FF FF, in app.hex 12 34."
     )
     long = compare(BASE, b"\xff" * 0x40, image((BASE, bytes(0x40))))
     assert difference_text(long, b"\xff" * 0x40, 0) == (
-        "Differs at 08000000 for 64 bytes: here it is FF FF FF FF FF FF FF FF ..., "
+        "Differs at 0x08000000 for 64 bytes: here it is FF FF FF FF FF FF FF FF ..., "
         "in app.hex 00 00 00 00 00 00 00 00 ...."
     )
 
@@ -231,13 +231,13 @@ def test_a_file_that_differs_is_marked_where_it_differs(window, memory, tmp_path
     wanted[0x80] = 0x00 if wanted[0x80] else 0x01
     compare_with(window, hex_file(tmp_path, "new.hex", BASE, bytes(wanted)))
     assert memory.compared.text() == (
-        "Compared with new.hex: 3 bytes differ of 256 bytes, the first at 08000023."
+        "Compared with new.hex: 3 bytes differ of 256 bytes, the first at 0x08000023."
     )
     assert window.said[-1][0] == "error"
     # The first difference is gone to straight away, and said with both sides.
     assert selected_row(memory) == 2
     assert memory.found.text() == (
-        "Differs at 08000023 for 2 bytes: here it is 23 24, in new.hex AA BB."
+        "Differs at 0x08000023 for 2 bytes: here it is 23 24, in new.hex AA BB."
     )
     # Only what differs is spelled out, with a mark for each byte that agrees.
     assert memory.model.file_row(2) == ".. .. .. AA BB .. .. ..  .. .. .. .. .. .. .. .."
@@ -245,7 +245,9 @@ def test_a_file_that_differs_is_marked_where_it_differs(window, memory, tmp_path
     assert memory.model.file_row(1) == ""
 
     memory.next_difference.click()
-    assert selected_row(memory) == 8 and memory.found.text().startswith("Differs at 08000080 for 1")
+    assert selected_row(memory) == 8 and memory.found.text().startswith(
+        "Differs at 0x08000080 for 1"
+    )
     memory.next_difference.click()
     assert selected_row(memory) == 2, "round to the first again"
     memory.previous_difference.click()
@@ -259,7 +261,7 @@ def test_a_file_that_covers_part_of_what_was_read_is_compared_over_that_part(
     wanted[5] ^= 0xFF
     compare_with(window, hex_file(tmp_path, "part.hex", BASE + 0x40, bytes(wanted)))
     assert memory.compared.text() == (
-        "Compared with part.hex: 1 byte differs of 32 bytes, the first at 08000045. "
+        "Compared with part.hex: 1 byte differs of 32 bytes, the first at 0x08000045. "
         "224 bytes of what is shown here are not in part.hex."
     )
     # On the row that differs, the file's own bytes; and on the row before
@@ -286,18 +288,18 @@ def test_two_reads_are_compared_and_the_higher_in_the_list_is_the_one_shown(wind
     select(window.files_view, 0, 1)
     window.files_view.compare_button.click()
     assert memory.compared.text() == (
-        "Compared with Read 2: 1 byte differs of 256 bytes, the first at 08000007."
+        "Compared with Read 2: 1 byte differs of 256 bytes, the first at 0x08000007."
     )
     assert memory.model.headerData(FILE, Qt.Horizontal) == "Read 2"
     # The other, open in a pane of its own, is marked against the first, and the
     # log says it once.
     other = window.memory_views[1]
     assert other.compared.text() == (
-        "Compared with Read 1: 1 byte differs of 256 bytes, the first at 08000007."
+        "Compared with Read 1: 1 byte differs of 256 bytes, the first at 0x08000007."
     )
     assert [m for _level, m in window.said].count(
         "Comparison result for Read 1 against Read 2: 1 byte differs of 256 bytes, the first "
-        "at 08000007."
+        "at 0x08000007."
     ) == 1
 
 
@@ -326,10 +328,10 @@ def test_two_files_are_compared_piece_by_piece(window, tmp_path):
     window.files_view.compare_button.click()
     view = window.memory_views[0]
     assert view.summary.text() == (
-        "two.hex: Intel HEX, 64 bytes from 08000000 to 0800101F, in 2 pieces."
+        "two.hex: Intel HEX, 64 bytes from 0x08000000 to 0x0800101F, in 2 pieces."
     )
     assert view.compared.text() == (
-        "Compared with high.hex: 1 byte differs of 32 bytes, the first at 08001003. "
+        "Compared with high.hex: 1 byte differs of 32 bytes, the first at 0x08001003. "
         "32 bytes of what is shown here are not in high.hex."
     )
     assert view.model.row(2)[0] == "08001000", "the second piece starts a row of its own"

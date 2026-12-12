@@ -128,9 +128,9 @@ class SimulatedConnection(Connection):
         while address < end:
             region = region_at(board.regions, address)
             if region is None:
-                raise BackendError(f"The target has no memory at {address:08X}.")
+                raise BackendError(f"The target has no memory at 0x{address:08X}.")
             if region.alias_of or region.kind not in (FLASH, RAM):
-                raise BackendError(f"{address:08X} is in {region.name}, which cannot be written.")
+                raise BackendError(f"0x{address:08X} is in {region.name}, which cannot be written.")
             stop = min(end, region.end)
             out.append((region, address - region.start, stop - address))
             address = stop
@@ -184,7 +184,7 @@ class SimulatedConnection(Connection):
         while address < end:
             region = region_at(board.regions, address)
             if region is None:
-                raise BackendError(f"The target has no memory at {address:08X}.")
+                raise BackendError(f"The target has no memory at 0x{address:08X}.")
             stop = min(end, region.end)
             offset = address - region.start
             out += board.storage(region)[offset : offset + stop - address]

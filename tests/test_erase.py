@@ -54,7 +54,7 @@ def test_several_ranges_and_one_that_crosses_a_sector(connection):
 def test_what_is_not_flash_is_not_erased_and_nor_is_anything_else(connection):
     with pytest.raises(BackendError, match="ram is not flash"):
         connection.erase_ranges([(FLASH_AT, 0x1000), (0x2000_0000, 0x10)])
-    with pytest.raises(BackendError, match="no memory at 40000000"):
+    with pytest.raises(BackendError, match="no memory at 0x40000000"):
         connection.erase_ranges([(0x4000_0000, 0x10)])
     assert connection.read(FLASH_AT, 0x1000) == bytes(0x1000), "left as it was"
 
@@ -73,7 +73,7 @@ def test_the_dialog_opens_on_all_of_the_flash(app):
     assert dialog.everything.isChecked()
     assert dialog.chosen() == (True, None)
     listed = [dialog.regions.item(i).text() for i in range(dialog.regions.count())]
-    assert listed == ["boot: 32.0 KiB at 00000000", "application: 1.0 MiB at 10000000"], (
+    assert listed == ["boot: 32 KiB at 0x00000000", "application: 1 MiB at 0x10000000"], (
         "the flash, and neither RAM nor a second address for the same flash"
     )
 
@@ -177,13 +177,13 @@ def test_a_range_erases_its_sectors_and_says_which_addresses(window, monkeypatch
     assert bytes(flash(window)[:0x1000]) == bytes(0x1000)
     assert bytes(flash(window)[0x1000:0x2000]) == b"\xff" * 0x1000
     assert bytes(flash(window)[0x2000:0x3000]) == bytes(0x1000)
-    assert window.said[-1][1].startswith("Erased 08001000 to 08001FFF of sim_single in ")
+    assert window.said[-1][1].startswith("Erased 0x08001000 to 0x08001FFF of sim_single in ")
 
 
 def test_a_region_ticked_is_erased_whole(window, monkeypatch):
     erase(window, monkeypatch, lambda dialog: dialog.regions.item(0).setCheckState(Qt.Checked))
     assert bytes(flash(window)[:0x3000]) == b"\xff" * 0x3000
-    assert "Erased 08000000 to 0803FFFF of sim_single" in window.said[-1][1]
+    assert "Erased 0x08000000 to 0x0803FFFF of sim_single" in window.said[-1][1]
 
 
 def test_a_range_that_is_not_flash_is_an_error_and_nothing_is_erased(window, monkeypatch):
@@ -214,7 +214,7 @@ def test_a_real_target_is_asked_what_exactly_is_to_go(window, monkeypatch):
 
     erase(window, monkeypatch, a_range)
     assert asked[0][0] == "Erase part of the flash of sim_single?"
-    assert "08001000 to 080017FF" in asked[0][1] and "every sector" in asked[0][1]
+    assert "08001000 to 0x080017FF" in asked[0][1] and "every sector" in asked[0][1]
     assert bytes(flash(window)[0x1000:0x1800]) == bytes(0x800), "and Cancel means nothing goes"
 
 
@@ -232,7 +232,7 @@ def test_outside_a_complete_map_is_an_error_and_outside_a_partial_one_a_warning(
     partial = lay_out([elsewhere], regions, complete=False)
     assert partial.programmable and [p.level for p in partial.problems] == ["warning"]
     assert partial.problems[0].message == (
-        "app.hex: 16 bytes at 08000000 to 0800000F are outside the memory listed for this "
+        "app.hex: 16 bytes at 0x08000000 to 0x0800000F are outside the memory listed for this "
         "target, which may not be all of it."
     )
 
@@ -248,9 +248,9 @@ def test_two_files_on_the_same_bytes_are_an_error_whatever_the_map():
 
 def test_what_is_erased_is_not_guessed_where_the_sectors_are_not_known():
     assert usage_text(0x1800, 0x4_0000, 2, 0x2000) == (
-        "6.0 KiB of 256.0 KiB (2.3 %), erasing 2 sectors, 8.0 KiB"
+        "6 KiB of 256 KiB (2.3 %), erasing 2 sectors, 8 KiB"
     )
-    assert usage_text(0x1800, 0x4_0000, 0, 0) == "6.0 KiB of 256.0 KiB (2.3 %)"
+    assert usage_text(0x1800, 0x4_0000, 0, 0) == "6 KiB of 256 KiB (2.3 %)"
     known = [Region("Flash 0", 0x0, 0x4_0000, FLASH)]
     layout = lay_out([Image("a.bin", BINARY, (Segment(0x0, bytes(0x1800)),))], known)
     assert (layout.usage[0].used, layout.usage[0].sectors) == (0x1800, 0)
@@ -266,7 +266,7 @@ def test_a_target_is_described_by_what_is_known_of_it():
     ]
     info = TargetInfo("S32K310", vendor="NXP", core="Cortex-M7")
     assert describe_device("S32K310", info, regions) == (
-        "S32K310: NXP | Cortex-M7 | flash 576.0 KiB | RAM 32.0 KiB"
+        "S32K310: NXP | Cortex-M7 | flash 576 KiB | RAM 32 KiB"
     )
     assert describe_device("rp2350", TargetInfo("rp2350", vendor="Raspberry Pi"), []) == (
         "rp2350: Raspberry Pi"
@@ -276,7 +276,7 @@ def test_a_target_is_described_by_what_is_known_of_it():
 
 
 def test_the_status_bar_says_what_the_chosen_target_is(window):
-    assert window.device_label.text() == ("sim_single: pyflashgui | flash 256.0 KiB | RAM 64.0 KiB")
+    assert window.device_label.text() == ("sim_single: pyflashgui | flash 256 KiB | RAM 64 KiB")
     window.probe_bar.button.click()  # disconnect, so that another can be chosen
     wait_for(lambda: not window.flasher.connected)
     window.probe_bar.target.setEditText("sim_dual")

@@ -9,6 +9,15 @@ since the last version, and comes out in the next one.
 
 ## [Unreleased]
 
+### Changed
+
+- **Addresses in sentences start with `0x`**: in the Event Log, in messages, in the dialogs and
+  in *Help > Diagnostics*. Table columns and the names offered for files are as they were.
+- A file's line in the Event Log says where each segment starts and ends, rather than where it
+  starts in hexadecimal and how long it is in decimal.
+- The boxes for an address, a start or a length in Read, Erase and Crop are labelled *(hex)*.
+- A whole number of KiB or MiB is written without a decimal place: 256 KiB, not 256.0 KiB.
+
 ## [0.2.6] - 2026-12-05
 
 ### Added

@@ -52,7 +52,7 @@ class EraseDialog(QDialog):
         self.regions.setAccessibleName("Flash regions to erase")
         for region in self._flash:
             item = QListWidgetItem(
-                f"{region.name}: {size_text(region.length)} at {region.start:08X}"
+                f"{region.name}: {size_text(region.length)} at 0x{region.start:08X}"
             )
             item.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled)
             item.setCheckState(Qt.Unchecked)
@@ -77,8 +77,8 @@ class EraseDialog(QDialog):
         for box in (self.address, self.length):
             box.textEdited.connect(lambda _text: self.range.setChecked(True))
         form = QFormLayout()
-        form.addRow("Address:", self.address)
-        form.addRow("Length:", self.length)
+        form.addRow("Address (hex):", self.address)
+        form.addRow("Length (hex):", self.length)
 
         note = QLabel(SECTORS)
         note.setWordWrap(True)

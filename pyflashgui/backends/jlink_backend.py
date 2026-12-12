@@ -485,17 +485,17 @@ class JLinkConnection(Connection):
             commands = ["H", f"SaveBin {_named(path)} 0x{address:X} 0x{length:X}"]
             if resume:
                 commands.append("G")
-            self._run(commands, WORK_S, f"Reading {length} bytes at {address:08X}", skip_setup)
+            self._run(commands, WORK_S, f"Reading {length} bytes at 0x{address:08X}", skip_setup)
             try:
                 data = path.read_bytes()
             except OSError as exc:
                 raise BackendError(
-                    f"Reading {length} bytes at {address:08X} failed: J-Link Commander "
+                    f"Reading {length} bytes at 0x{address:08X} failed: J-Link Commander "
                     "wrote no file."
                 ) from exc
         if len(data) != length:
             raise BackendError(
-                f"Reading at {address:08X} gave {len(data)} bytes where {length} were asked for."
+                f"Reading at 0x{address:08X} gave {len(data)} bytes where {length} were asked for."
             )
         return data
 
@@ -551,7 +551,7 @@ class JLinkConnection(Connection):
             path = Path(folder) / "write.bin"
             path.write_bytes(data)
             commands = ["H", f"LoadBin {_named(path)}, 0x{address:X}", "G"]
-            self._run(commands, WORK_S, f"Writing {len(data)} bytes at {address:08X}")
+            self._run(commands, WORK_S, f"Writing {len(data)} bytes at 0x{address:08X}")
 
     def reset(self, halt: bool = False, kind: str = RESET_DEFAULT) -> None:
         if kind != RESET_DEFAULT:

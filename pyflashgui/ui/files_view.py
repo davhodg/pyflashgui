@@ -183,7 +183,7 @@ def save_entry(parent: QWidget, ctx: Context, entry: Entry, data: bytes | None =
         return False
     entry.unsaved = False
     ctx.events.good(
-        f"Saved {size_text(len(data))} from {address:08X} of {entry.target or entry.name} "
+        f"Saved {size_text(len(data))} from 0x{address:08X} of {entry.target or entry.name} "
         f"as {fmt} in {path}."
     )
     return True
@@ -786,7 +786,7 @@ class FilesView(QWidget):
             )
         else:
             title = f"Erase part of the flash of {target}?"
-            spans = ", ".join(f"{a:08X} to {a + n - 1:08X}" for a, n in ranges)
+            spans = ", ".join(f"0x{a:08X} to 0x{a + n - 1:08X}" for a, n in ranges)
             text = (
                 f"What is in {spans} is lost, with the rest of every sector those "
                 "addresses fall in. It cannot be undone."

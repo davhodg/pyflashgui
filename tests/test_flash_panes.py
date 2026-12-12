@@ -218,7 +218,7 @@ def test_a_file_rebuilt_on_disc_is_read_again(window, tmp_path):
     path = hex_file(tmp_path, "app.hex", FLASH_AT, bytes(16))
     files.add_files([path])
     rebuilt(tmp_path, "app.hex", FLASH_AT, bytes(4096))
-    wait_for(lambda: files.table.item(0, SIZE).text() == "4.0 KiB")
+    wait_for(lambda: files.table.item(0, SIZE).text() == "4 KiB")
 
 
 # --- the buttons ----------------------------------------------------------------------
@@ -459,7 +459,7 @@ def test_a_file_is_shown_in_a_memory_pane_like_a_read(window, tmp_path):
     dock = window.panes.docks["memory"]
     assert dock.windowTitle() == "app.hex" and not dock.isFloating()
     view = window.memory_view
-    assert view.summary.text() == "app.hex: Intel HEX, 48 bytes from 08000000 to 0800002F."
+    assert view.summary.text() == "app.hex: Intel HEX, 48 bytes from 0x08000000 to 0x0800002F."
     assert view.model.row(1)[0] == "08000010" and view.model.row(1)[1].startswith("10 11 12")
     assert not view.unsaved, "it is on disc already"
     cells = [window.files_view.table.item(0, c).text() for c in (FILE, FORMAT, ADDRESS, END, SIZE)]
@@ -539,9 +539,9 @@ def test_the_map_follows_the_files_and_the_target(window, tmp_path):
     assert view.summary.text() == "sim_single: Everything fits."
     assert view.problem_labels == []
     row = [view.pieces.item(0, c).text() for c in range(view.pieces.columnCount())]
-    assert row == ["app.hex", "08000000", "080017FF", "6.0 KiB", "flash"]
+    assert row == ["app.hex", "08000000", "080017FF", "6 KiB", "flash"]
     figures = view.usage.itemAtPosition(0, 2).widget().text()
-    assert figures == "6.0 KiB of 256.0 KiB (2.3 %), erasing 2 sectors, 8.0 KiB"
+    assert figures == "6 KiB of 256 KiB (2.3 %), erasing 2 sectors, 8 KiB"
 
 
 def test_what_is_wrong_is_said_in_words_at_the_top(window, tmp_path):
@@ -556,8 +556,8 @@ def test_what_is_wrong_is_said_in_words_at_the_top(window, tmp_path):
         "sim_single: 1 error and 1 warning. These files cannot be programmed as they are."
     )
     lines = [label.text() for label in view.problem_labels]
-    assert lines[0].startswith("Error: wrong.hex: 16 bytes at 40000000")
-    assert lines[1].startswith("Warning: ram.hex: 16 bytes at 20000000")
+    assert lines[0].startswith("Error: wrong.hex: 16 bytes at 0x40000000")
+    assert lines[1].startswith("Warning: ram.hex: 16 bytes at 0x20000000")
     wrong = next(r for r in range(2) if view.pieces.item(r, 0).text() == "wrong.hex")
     assert view.pieces.item(wrong, 4).text() == "Outside the target's memory"
 

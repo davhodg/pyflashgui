@@ -48,7 +48,7 @@ def test_a_file_running_off_the_end_of_flash_is_cut_there_and_the_rest_is_an_err
     assert (outside.address, outside.length, outside.region) == (0x0801_0000, 0x1000, None)
     assert not layout.programmable
     assert messages(layout, ERROR) == [
-        "big.bin: 4096 bytes at 08010000 to 08010FFF are outside the target's memory."
+        "big.bin: 4096 bytes at 0x08010000 to 0x08010FFF are outside the target's memory."
     ]
 
 
@@ -64,7 +64,7 @@ def test_bytes_for_ram_are_a_warning_and_not_a_refusal():
     layout = lay_out([image("ram.elf", (0x2000_0000, 0x100))], REGIONS)
     assert layout.programmable
     assert messages(layout, WARNING) == [
-        "ram.elf: 256 bytes at 20000000 to 200000FF go to RAM (ram), not flash: "
+        "ram.elf: 256 bytes at 0x20000000 to 0x200000FF go to RAM (ram), not flash: "
         "written there, they stay on the device only until it is next reset."
     ]
 
@@ -91,7 +91,7 @@ def test_a_target_that_is_only_the_cortex_m_address_map_cannot_program():
 def test_memory_that_cannot_be_written_is_an_error():
     layout = lay_out([image("rom.bin", (0x0000_0000, 0x10))], REGIONS)
     assert messages(layout, ERROR) == [
-        "rom.bin: 16 bytes at 00000000 to 0000000F are in bootrom, which cannot be written."
+        "rom.bin: 16 bytes at 0x00000000 to 0x0000000F are in bootrom, which cannot be written."
     ]
 
 
@@ -99,7 +99,7 @@ def test_another_address_for_the_flash_is_named_as_that():
     """A device may show its flash at several addresses and take writes at one."""
     layout = lay_out([image("app.hex", (0x0900_0000, 0x10))], REGIONS)
     assert messages(layout, ERROR) == [
-        "app.hex: 16 bytes at 09000000 to 0900000F are in flash_mirror, which is another "
+        "app.hex: 16 bytes at 0x09000000 to 0x0900000F are in flash_mirror, which is another "
         "address for flash and cannot be programmed through."
     ]
 
@@ -113,7 +113,7 @@ def test_two_files_that_claim_the_same_bytes_are_an_error():
         REGIONS,
     )
     assert not layout.programmable
-    assert messages(layout, ERROR) == ["boot.hex and app.hex both write 08001000 to 08001FFF."]
+    assert messages(layout, ERROR) == ["boot.hex and app.hex both write 0x08001000 to 0x08001FFF."]
 
 
 def test_files_side_by_side_do_not_overlap():
@@ -139,8 +139,8 @@ def test_a_run_inside_a_longer_one_is_still_found():
         REGIONS,
     )
     assert messages(layout, ERROR) == [
-        "all.hex and a.hex both write 08000100 to 0800010F.",
-        "all.hex and b.hex both write 08002000 to 0800200F.",
+        "all.hex and a.hex both write 0x08000100 to 0x0800010F.",
+        "all.hex and b.hex both write 0x08002000 to 0x0800200F.",
     ]
 
 
@@ -160,7 +160,7 @@ def test_overlaps_are_found_even_with_no_memory_known():
         [image("a.hex", (0x0800_0000, 0x100)), image("b.hex", (0x0800_0080, 0x100))], []
     )
     assert not layout.programmable
-    assert messages(layout) == ["a.hex and b.hex both write 08000080 to 080000FF."]
+    assert messages(layout) == ["a.hex and b.hex both write 0x08000080 to 0x080000FF."]
 
 
 def test_a_run_across_a_gap_between_regions_is_cut_at_both_edges():

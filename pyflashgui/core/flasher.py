@@ -94,12 +94,16 @@ PROGRESS_STEP = 0.01
 
 
 def size_text(count: int) -> str:
-    """A number of bytes as somebody would say it: 512 bytes, 12.5 KiB, 2.0 MiB."""
+    """A number of bytes as somebody would say it: 512 bytes, 12.5 KiB, 2 MiB.
+
+    A whole number of either is said without a decimal place, so one that has
+    a place is a rounded one: 4096 bytes is 4 KiB, and 4100 is 4.0 KiB.
+    """
     if count < 1024:
         return "1 byte" if count == 1 else f"{count} bytes"
-    if count < 1024 * 1024:
-        return f"{count / 1024:.1f} KiB"
-    return f"{count / (1024 * 1024):.1f} MiB"
+    unit, name = (1024, "KiB") if count < 1024 * 1024 else (1024 * 1024, "MiB")
+    whole, over = divmod(count, unit)
+    return f"{count / unit:.1f} {name}" if over else f"{whole} {name}"
 
 
 def verification_text(result: Verification) -> str:
@@ -109,8 +113,8 @@ def verification_text(result: Verification) -> str:
     address, wanted, found = result.first
     count = "1 byte differs" if result.different == 1 else f"{result.different} bytes differ"
     return (
-        f"Verify failed: {count} of {result.checked}. The first is at {address:08X}, "
-        f"where the file has {wanted:02X} and the target has {found:02X}."
+        f"Verify failed: {count} of {result.checked}. The first is at 0x{address:08X}, "
+        f"where the file has 0x{wanted:02X} and the target has 0x{found:02X}."
     )
 
 
@@ -411,7 +415,7 @@ class Flasher(QObject):
             work = connection.erase_chip
         else:
             asked = list(ranges)
-            what = ", ".join(f"{a:08X} to {a + n - 1:08X}" for a, n in asked) + f" of {target}"
+            what = ", ".join(f"0x{a:08X} to 0x{a + n - 1:08X}" for a, n in asked) + f" of {target}"
 
             def work() -> None:
                 connection.erase_ranges(asked)
@@ -553,14 +557,16 @@ class Flasher(QObject):
                 return
             took = time.monotonic() - started
             self.events.good(
-                f"Read {size_text(len(data))} at {address:08X} of {target} in {took:.1f} s."
+                f"Read {size_text(len(data))} at 0x{address:08X} of {target} in {took:.1f} s."
             )
             self.memory_read.emit(address, data, target)
 
         if not self._run("Reading", work, done):
             return False
         if then is None:
-            self.events.information(f"Reading {size_text(length)} at {address:08X} of {target}...")
+            self.events.information(
+                f"Reading {size_text(length)} at 0x{address:08X} of {target}..."
+            )
         return True
 
     def write_memory(self, address: int, data: bytes) -> bool:
@@ -578,7 +584,9 @@ class Flasher(QObject):
         end = address + len(data)
         for region in self.regions:
             if region.kind == FLASH and region.start < end and address < region.end:
-                span = f"{address:08X}" if len(data) == 1 else f"{address:08X} to {end - 1:08X}"
+                span = (
+                    f"0x{address:08X}" if len(data) == 1 else f"0x{address:08X} to 0x{end - 1:08X}"
+                )
                 self.events.warning(
                     f"Not written: {span} is flash ({region.name}), and flash is programmed "
                     "rather than written to."
@@ -590,7 +598,7 @@ class Flasher(QObject):
             connection.write(address, data)
 
         def done(_result) -> None:
-            self.events.information(f"Wrote {size_text(len(data))} at {address:08X} of {target}.")
+            self.events.information(f"Wrote {size_text(len(data))} at 0x{address:08X} of {target}.")
 
         return self._run("Writing", work, done)
 

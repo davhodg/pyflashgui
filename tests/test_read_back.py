@@ -137,14 +137,14 @@ def test_a_read_goes_into_memory_and_is_announced(flasher):
     assert flasher.read == [(FLASH_AT, data, "sim_single")]
     level, said = flasher.said[-1]
     assert level == "good"
-    assert said.startswith("Read 4.9 KiB at 08000000 of sim_single in ")
+    assert said.startswith("Read 4.9 KiB at 0x08000000 of sim_single in ")
     assert said.endswith(" s."), "with how long it took"
 
 
 def test_memory_the_target_does_not_have_is_an_error_and_nothing_is_announced(flasher):
     flasher.read_memory(0x4000_0000, 16)
     finish(flasher)
-    assert flasher.said[-1] == ("error", "The target has no memory at 40000000.")
+    assert flasher.said[-1] == ("error", "The target has no memory at 0x40000000.")
     assert flasher.read == []
 
 
@@ -172,9 +172,9 @@ REGIONS = [
 
 def test_the_dialog_opens_on_the_flash_with_its_address_and_length(app):
     dialog = ReadDialog(REGIONS)
-    assert dialog.region.currentText() == "xip (flash, 16.0 MiB at 10000000)"
+    assert dialog.region.currentText() == "xip (flash, 16 MiB at 0x10000000)"
     assert dialog.address.text() == "10000000" and dialog.length.text() == "1000000"
-    assert dialog.size.text() == "16.0 MiB"
+    assert dialog.size.text() == "16 MiB"
     assert dialog.values() == (0x1000_0000, 0x100_0000)
     names = [dialog.region.itemText(i).split()[0] for i in range(dialog.region.count())]
     assert names == ["bootrom", "xip", "sram", "Another"], "an alias is not offered twice"
@@ -186,7 +186,7 @@ def test_another_region_fills_in_and_both_can_be_typed_over(app):
     assert dialog.values() == (0x2000_0000, 0x4_0000)
     dialog.length.setText("0x1_0000")
     assert dialog.values() == (0x2000_0000, 0x1_0000)
-    assert dialog.size.text() == "64.0 KiB"
+    assert dialog.size.text() == "64 KiB"
 
 
 def test_what_will_not_do_is_said_in_the_dialog(app):
@@ -377,7 +377,7 @@ def test_there_is_no_memory_pane_until_something_is_read(window, monkeypatch):
     view = window.memory_view
     assert view.model.row(0)[2].startswith("firmware")
     assert view.summary.text().startswith(
-        "sim_single: 32 bytes from 08000000 to 0800001F, read at "
+        "sim_single: 32 bytes from 0x08000000 to 0x0800001F, read at "
     )
     assert view.save_button.isEnabled()
     assert not hasattr(view, "read_button"), "Read... is the Files pane's"
@@ -632,7 +632,7 @@ def test_reading_saves_no_file_until_save_is_pressed(window, monkeypatch, tmp_pa
     read(window, monkeypatch, "08000000", "100")
     assert asked == [], "a read made to look costs no file, and asks for none"
     assert any(
-        level == "good" and said.startswith("Read 256 bytes at 08000000 of sim_single in ")
+        level == "good" and said.startswith("Read 256 bytes at 0x08000000 of sim_single in ")
         for level, said in window.said
     )
 
@@ -666,7 +666,7 @@ def test_what_is_shown_is_saved_as_it_was_read_by_the_name_it_is_given(
     assert offered[0] == "sim_single_08000000_00000100.bin", "where it starts, and its size"
     assert window.said[-1] == (
         "good",
-        f"Saved 256 bytes from 08000000 of sim_single as raw binary in {whole}.",
+        f"Saved 256 bytes from 0x08000000 of sim_single as raw binary in {whole}.",
     )
 
     save_as(hexed)
@@ -699,7 +699,7 @@ def test_crop_makes_a_read_of_its_own_without_the_erased_end(window, monkeypatch
     assert memory.title() == "Read 1"
     assert made.image.segments == (Segment(FLASH_AT, b"\x01\xff\x02"),), "an FF inside is kept"
     assert memory.model.data_read == b"\x01\xff\x02" + b"\xff" * 0xFD, "the first is untouched"
-    assert window.said[-1][1].startswith("Cropped Read 1 to 08000000 to 08000002")
+    assert window.said[-1][1].startswith("Cropped Read 1 to 0x08000000 to 0x08000002")
 
 
 def test_crop_takes_a_range(window, monkeypatch):
@@ -727,7 +727,7 @@ def test_crop_refuses_what_would_leave_nothing_or_run_past_the_end(app):
     assert dialog.result() is None and "past the end" in dialog.problem.text()
     dialog.length.setText("10")
     assert dialog.result() == (FLASH_AT, b"\xff" * 16)
-    assert dialog.kept.text() == "Keeps 08000000 to 0800000F, 16 bytes."
+    assert dialog.kept.text() == "Keeps 0x08000000 to 0x0800000F, 16 bytes."
 
 
 def test_a_file_that_cannot_be_made_is_said_and_the_read_is_kept(window, monkeypatch, tmp_path):
@@ -779,7 +779,7 @@ def test_nothing_can_be_looked_for_until_something_is_read(window):
 def test_go_to_selects_the_row_an_address_is_on(memory):
     memory.goto.setText("0800_0A07")
     memory.go_to()
-    assert selected_row(memory) == 0xA0 and memory.found.text() == "At 08000A07."
+    assert selected_row(memory) == 0xA0 and memory.found.text() == "At 0x08000A07."
     memory.goto.setText("0x08000000")
     memory.go_to()
     assert selected_row(memory) == 0
@@ -789,7 +789,7 @@ def test_an_address_that_was_not_read_is_said_with_what_was(memory):
     memory.goto.setText("08001000")
     memory.go_to()
     assert memory.found.text() == (
-        "08001000 is not in what was read, which is 08000000 to 08000FFF."
+        "0x08001000 is not in what was read, which is 0x08000000 to 0x08000FFF."
     )
     memory.goto.setText("up a bit")
     memory.go_to()
@@ -801,7 +801,7 @@ def test_bytes_are_found_however_they_are_typed(memory):
         memory.show_memory(BASE, memory.model.data_read, "sim_single")
         memory.find.setText(typed)
         memory.find_next()
-        assert memory.found.text() == "Found at 08000123.", typed
+        assert memory.found.text() == "Found at 0x08000123.", typed
         assert selected_row(memory) == 0x12
 
 
@@ -809,26 +809,26 @@ def test_next_goes_on_and_round_and_previous_goes_back(memory):
     memory.find.setText("DE AD BE EF")
     memory.find_next()
     memory.find_next()
-    assert memory.found.text() == "Found at 08000800." and selected_row(memory) == 0x80
+    assert memory.found.text() == "Found at 0x08000800." and selected_row(memory) == 0x80
     memory.find_next()
-    assert memory.found.text() == "Found at 08000123, having gone round from the end."
+    assert memory.found.text() == "Found at 0x08000123, having gone round from the end."
     memory.find_previous()
-    assert memory.found.text() == "Found at 08000800, having gone round from the start."
+    assert memory.found.text() == "Found at 0x08000800, having gone round from the start."
     memory.find_previous()
-    assert memory.found.text() == "Found at 08000123."
+    assert memory.found.text() == "Found at 0x08000123."
 
 
 def test_previous_before_anything_is_found_is_the_last_there_is(memory):
     memory.find.setText("DEADBEEF")
     memory.find_previous()
-    assert memory.found.text() == "Found at 08000800."
+    assert memory.found.text() == "Found at 0x08000800."
 
 
 def test_text_is_found_as_it_is_spelled(memory):
     memory.find_as.setCurrentText("Text")
     memory.find.setText("Firmware")
     memory.find_next()
-    assert memory.found.text() == "Found at 08000A00." and selected_row(memory) == 0xA0
+    assert memory.found.text() == "Found at 0x08000A00." and selected_row(memory) == 0xA0
     memory.find.setText("firmware")
     memory.find_next()
     assert memory.found.text() == "Not found in what was read.", "capitals are part of it"
@@ -841,10 +841,10 @@ def test_text_that_looks_like_hexadecimal_is_looked_for_as_what_was_chosen(memor
     memory.show_memory(BASE, bytes(data), "sim_single")
     memory.find.setText("BEEF")
     memory.find_next()
-    assert memory.found.text() == "Found at 08000020.", "as bytes, which is what it opens on"
+    assert memory.found.text() == "Found at 0x08000020.", "as bytes, which is what it opens on"
     memory.find_as.setCurrentText("Text")
     memory.find_next()
-    assert memory.found.text() == "Found at 08000010."
+    assert memory.found.text() == "Found at 0x08000010."
 
 
 def test_what_is_not_bytes_says_so_and_points_at_text(memory):
@@ -861,18 +861,18 @@ def test_a_match_across_two_rows_is_found_and_shown_where_it_starts(memory):
     memory.show_memory(BASE, bytes(data), "sim_single")
     memory.find.setText("11 22 33 44")
     memory.find_next()
-    assert memory.found.text() == "Found at 0800000E." and selected_row(memory) == 0
+    assert memory.found.text() == "Found at 0x0800000E." and selected_row(memory) == 0
 
 
 def test_a_new_read_starts_the_search_again(memory):
     memory.find.setText("DEADBEEF")
     memory.find_next()
     memory.find_next()
-    assert memory.found.text() == "Found at 08000800."
+    assert memory.found.text() == "Found at 0x08000800."
     memory.show_memory(BASE, memory.model.data_read, "sim_single")
     assert memory.found.text() == ""
     memory.find_next()
-    assert memory.found.text() == "Found at 08000123."
+    assert memory.found.text() == "Found at 0x08000123."
 
 
 def test_enter_in_either_box_does_what_the_box_is_for(memory):
@@ -881,14 +881,14 @@ def test_enter_in_either_box_does_what_the_box_is_for(memory):
 
     memory.goto.setText("08000800")
     QTest.keyClick(memory.goto, Qt.Key_Return)
-    assert memory.found.text() == "At 08000800."
+    assert memory.found.text() == "At 0x08000800."
     memory.find.setText("DEADBEEF")
     QTest.keyClick(memory.find, Qt.Key_Return)
-    assert memory.found.text() == "Found at 08000123."
+    assert memory.found.text() == "Found at 0x08000123."
     memory.next_button.click()
-    assert memory.found.text() == "Found at 08000800."
+    assert memory.found.text() == "Found at 0x08000800."
     memory.previous_button.click()
-    assert memory.found.text() == "Found at 08000123."
+    assert memory.found.text() == "Found at 0x08000123."
 
 
 def test_bytes_typed_are_read_as_bytes_or_not_at_all():
@@ -900,7 +900,7 @@ def test_bytes_typed_are_read_as_bytes_or_not_at_all():
 
 # --- an S-record wide enough ----------------------------------------------------------
 def test_an_s_record_is_given_addresses_wide_enough_for_what_it_holds(tmp_path):
-    """Flash at 08000000 saved as .s19, which by its name has 16-bit addresses."""
+    """Flash at 0x08000000 saved as .s19, which by its name has 16-bit addresses."""
     low, high = str(tmp_path / "low.s19"), str(tmp_path / "high.s19")
     images.write(low, 0x1000, b"\x01\x02")
     images.write(high, FLASH_AT, b"\x01\x02")
@@ -924,7 +924,7 @@ def test_what_erased_reads_as_can_be_chosen_and_is_kept_for_the_target(window, m
         dialog.erased_as.setCurrentIndex(dialog.erased_as.findData(0x00))
 
     assert crop_with(monkeypatch, memory, zeros)
-    assert seen == ["As the target says (FF)"]
+    assert seen == ["As the target says (0xFF)"]
     assert window.files_view.entries[-1].image.segments == (Segment(FLASH_AT, b"\x01\x00\x02"),)
     remembered = []
     crop_with(monkeypatch, memory, lambda dialog: remembered.append(dialog.erased_choice()))

@@ -46,7 +46,7 @@ def test_the_connection_files_and_operations_are_reported(window, tmp_path):
     assert "SIM0001" in section_of(text, "Probes found")
     assert "flash" in section_of(text, "Memory map")
     files = section_of(text, "Files")
-    assert "app.hex: file; Intel HEX 08000000, 4 bytes" in files and "ticked" in files
+    assert "app.hex: file; Intel HEX 0x08000000, 4 bytes" in files and "ticked" in files
     operations = section_of(text, "Recent operations")
     assert "Connecting to sim_single: done" in operations
     assert "Programming: done" in operations

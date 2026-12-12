@@ -141,7 +141,7 @@ def _split(source: str, address: int, length: int, regions: Sequence[Region]) ->
 
 
 def _span(address: int, end: int) -> str:
-    return f"{address:08X} to {end - 1:08X}"
+    return f"0x{address:08X} to 0x{end - 1:08X}"
 
 
 def _bytes(count: int) -> str:

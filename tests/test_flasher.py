@@ -225,7 +225,7 @@ def test_a_file_the_target_has_no_room_for_is_an_error_and_not_a_crash(connected
     connected.program([image("far.bin", 0x4000_0000, b"\x00")])
     ended = finish(connected)
     assert ended == [("Programming", False)]
-    assert said.at(ERROR) == ["The target has no memory at 40000000."]
+    assert said.at(ERROR) == ["The target has no memory at 0x40000000."]
     assert not connected.busy and connected.connected, "and it can be tried again"
 
 
@@ -245,8 +245,8 @@ def test_a_verify_that_fails_says_where_and_does_not_reset(connected, said, monk
     assert board.resets == 0
     (line,) = said.at(ERROR)
     assert "the target does not hold what was sent" in line
-    assert "1 byte differs of 5. The first is at 08000003" in line
-    assert "the file has 40 and the target has BF" in line
+    assert "1 byte differs of 5. The first is at 0x08000003" in line
+    assert "the file has 0x40 and the target has 0xBF" in line
 
 
 def test_nothing_ticked_is_said_rather_than_sent(connected, said):
@@ -331,9 +331,9 @@ def test_sizes_are_said_as_somebody_would_say_them():
         "0 bytes",
         "1 byte",
         "1023 bytes",
-        "1.0 KiB",
+        "1 KiB",
         "1.5 KiB",
-        "1.0 MiB",
+        "1 MiB",
         "2.5 MiB",
     ]
 
@@ -341,10 +341,10 @@ def test_sizes_are_said_as_somebody_would_say_them():
 def test_a_verification_is_a_sentence():
     from pyflashgui.backends.base import Verification
 
-    assert verification_text(Verification(2048, 0)) == "Verified: 2.0 KiB match the files."
+    assert verification_text(Verification(2048, 0)) == "Verified: 2 KiB match the files."
     assert verification_text(Verification(100, 3, (0x0800_0010, 0xAB, 0x00))) == (
-        "Verify failed: 3 bytes differ of 100. The first is at 08000010, "
-        "where the file has AB and the target has 00."
+        "Verify failed: 3 bytes differ of 100. The first is at 0x08000010, "
+        "where the file has 0xAB and the target has 0x00."
     )
 
 

@@ -119,7 +119,7 @@ class Image:
         """One line: what was read, how much of it, and where it goes."""
         if not self.segments:
             return f"{self.name}: {self.format}, empty"
-        where = ", ".join(f"{s.address:08X}+{len(s)}" for s in self.segments[:4])
+        where = ", ".join(f"0x{s.address:08X} to 0x{s.end - 1:08X}" for s in self.segments[:4])
         if len(self.segments) > 4:
             where += f", and {len(self.segments) - 4} more"
         segments = "1 segment" if len(self.segments) == 1 else f"{len(self.segments)} segments"

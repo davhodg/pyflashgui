@@ -119,7 +119,7 @@ def comparison_text(made: Comparison, address_of: Callable[[int], int] | None = 
         count = "1 byte differs" if made.different == 1 else f"{made.different} bytes differ"
         said = (
             f"Compared with {made.name}: {count} of {size_text(made.compared)}, the first "
-            f"at {first:08X}."
+            f"at 0x{first:08X}."
         )
     else:
         said = f"Compared with {made.name}: {size_text(made.compared)} compared, all the same."
@@ -144,7 +144,7 @@ def difference_text(
     size = "1 byte" if length == 1 else f"{length} bytes"
     where = address_of(at) if address_of else made.address + at
     return (
-        f"Differs at {where:08X} for {size}: here it is {ours}{more}, "
+        f"Differs at 0x{where:08X} for {size}: here it is {ours}{more}, "
         f"in {made.name} {theirs}{more}."
     )
 
@@ -506,7 +506,7 @@ class MemoryView(QWidget):
         if not pieces:
             return f"{entry.name} holds nothing."
         size = size_text(len(self.model.data_read))
-        span = f"from {pieces[0].address:08X} to {max(s.end for s in pieces) - 1:08X}"
+        span = f"from 0x{pieces[0].address:08X} to 0x{max(s.end for s in pieces) - 1:08X}"
         if entry.cropped_from:
             return f"{entry.name}: {size} {span}, cropped from {entry.cropped_from}."
         if entry.is_read:
@@ -557,14 +557,14 @@ class MemoryView(QWidget):
         elif (offset := self.model.offset_of(address)) is None:
             start, end = pieces[0].address, max(s.end for s in pieces) - 1
             self.found.setText(
-                f"{address:08X} is not in what was read, which is {start:08X} to {end:08X}."
+                f"0x{address:08X} is not in what was read, which is 0x{start:08X} to 0x{end:08X}."
                 if len(pieces) == 1
-                else f"{address:08X} is in none of the {len(pieces)} pieces shown, which are "
-                f"between {start:08X} and {end:08X}."
+                else f"0x{address:08X} is in none of the {len(pieces)} pieces shown, which are "
+                f"between 0x{start:08X} and 0x{end:08X}."
             )
         else:
             self._show_offset(offset)
-            self.found.setText(f"At {address:08X}.")
+            self.found.setText(f"At 0x{address:08X}.")
 
     def _wanted(self) -> bytes | None:
         """The bytes Find is to look for; None, having said why, if there are none."""
@@ -627,7 +627,7 @@ class MemoryView(QWidget):
         went_round = wrapped and last is not None
         self._found_at = at
         self._show_offset(at)
-        where = f"Found at {self.model.address_of(at):08X}"
+        where = f"Found at 0x{self.model.address_of(at):08X}"
         if went_round:
             where += ", having gone round from the " + ("end" if forwards else "start")
         self.found.setText(where + ".")
@@ -746,7 +746,7 @@ class MemoryView(QWidget):
         self.ctx.settings.set(self._erased_key(), "" if chosen is None else chosen)
         start, kept = made
         self.ctx.events.information(
-            f"Cropped {self.title()} to {start:08X} to {start + len(kept) - 1:08X}, "
+            f"Cropped {self.title()} to 0x{start:08X} to 0x{start + len(kept) - 1:08X}, "
             f"{size_text(len(kept))}."
         )
         # A crop of a crop is named after what the first came from: its bytes
