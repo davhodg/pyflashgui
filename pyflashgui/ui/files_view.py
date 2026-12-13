@@ -26,12 +26,14 @@ from PySide6.QtCore import QFileSystemWatcher, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QDialog,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
@@ -57,7 +59,7 @@ from pyflashgui.ui.address_dialog import AddressDialog
 from pyflashgui.ui.buttons import SplitButton
 from pyflashgui.ui.confirm import Confirmations
 from pyflashgui.ui.erase_dialog import EraseDialog
-from pyflashgui.ui.map_view import MapView
+from pyflashgui.ui.map_view import MapView, full_height
 
 FILES_KEY = "files.list"
 
@@ -72,6 +74,8 @@ ADDRESS_TIP = (
 #: How long after a file changes it is read again. A linker writes a file in
 #: pieces, and reading it between two of them reads half a file.
 SETTLE_MS = 300
+#: The list has room for this many rows, when there is room, however few it has.
+LEAST_ROWS = 3
 
 
 #: Each way Reset can restart a target, as the arrow beside it offers them.
@@ -216,6 +220,19 @@ def may_discard(parent: QWidget, ctx: Context, entry: Entry, title: str) -> bool
     if answer == QMessageBox.Save:
         return save_entry(parent, ctx, entry)
     return answer == QMessageBox.Discard
+
+
+def share_height(whole: int, upper: int, lower: int) -> tuple[int, int]:
+    """Share a height between two that want these much of it.
+
+    What is over goes to the upper one. Where there is too little, one that
+    wants less than half has what it wants, and the other has the rest.
+    """
+    half = whole // 2
+    if lower <= max(half, whole - upper):
+        return whole - lower, lower
+    given = min(upper, half)
+    return given, whole - given
 
 
 class FilesView(QWidget):
@@ -388,8 +405,22 @@ class FilesView(QWidget):
         #: The list over the map of it, with the room shared as wanted.
         self.splitter = QSplitter(Qt.Vertical)
         self.splitter.addWidget(listed)
-        self.splitter.addWidget(self.map_view)
+        # Scrolled as a whole where it is too short for all of it: squeezed, the
+        # lines that say what is wrong would be cut off.
+        scrolled = QScrollArea()
+        scrolled.setWidgetResizable(True)
+        scrolled.setFrameShape(QFrame.NoFrame)
+        scrolled.setFocusPolicy(Qt.NoFocus)
+        scrolled.setWidget(self.map_view)
+        self.splitter.addWidget(scrolled)
         self.splitter.setChildrenCollapsible(False)
+        #: Each has what it needs to show all it holds, until the line
+        #: between them is dragged: from then on it is where it was put.
+        self._share = QTimer(self, singleShot=True, interval=0)
+        self._share.timeout.connect(self._share_room)
+        self._placed_by_hand = False
+        self.splitter.splitterMoved.connect(self._on_splitter_moved)
+        self.map_view.laid_out.connect(self._share.start)
         layout = QVBoxLayout(self)
         layout.addWidget(self.splitter, 1)
         layout.addLayout(actions_row)
@@ -412,6 +443,26 @@ class FilesView(QWidget):
         flasher.memory_read.connect(self.add_read)
         self._load()
         self._enable()
+
+    # --- the room --------------------------------------------------------------------
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._share.start()
+
+    def _on_splitter_moved(self, _at: int, _index: int) -> None:
+        self._placed_by_hand = True
+
+    def _share_room(self) -> None:
+        """Share the room so that neither scrolls while the other has some to spare."""
+        if self._placed_by_hand:
+            return
+        whole = sum(self.splitter.sizes())
+        if not whole:
+            return  # not on screen yet
+        listed = self.splitter.widget(0)
+        beside = listed.sizeHint().height() - self.table.sizeHint().height()
+        upper = beside + full_height(self.table, LEAST_ROWS)
+        self.splitter.setSizes(share_height(whole, upper, self.map_view.wanted_height()))
 
     # --- the list --------------------------------------------------------------------
     def _load(self) -> None:
@@ -691,6 +742,7 @@ class FilesView(QWidget):
                 self.table.setItem(row, column, item)
         self._filling = False
         self._enable()
+        self._share.start()
 
     def _on_item_changed(self, item: QTableWidgetItem) -> None:
         if self._filling:

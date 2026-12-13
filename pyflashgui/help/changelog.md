@@ -15,6 +15,15 @@ since the last version, and comes out in the next one.
   only a tooltip to say that it wanted an address. Cancelled, it is on the list as *Needs an
   address*, and is asked about again when it is shown, compared, programmed or verified. Once it
   has one it opens in a Memory pane like any other file.
+- **The list in the Files pane and the memory map under it share the height by what each holds**,
+  so that neither scrolls while the other has room to spare. Dragging the line between them puts
+  it where it is wanted. In a short window the map scrolls, where what it says was wrong used to
+  be cut off.
+
+### Fixed
+
+- The memory map counted addresses that two files both write to once for each file, so that a
+  region could be said to be more than full.
 
 ## [0.2.7] - 2026-12-13
 

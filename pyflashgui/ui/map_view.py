@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -53,6 +53,9 @@ OTHER_WORD = "Warning"
 #: built for another part can be wrong in every one of its pieces, and
 #: forty lines saying so would push everything else out of the pane.
 MOST_PROBLEMS = 8
+#: How many rows the pieces always have room for, if there are that many. The
+#: map scrolls as a whole where it is short; past these, the table does.
+MOST_ROWS = 8
 
 
 def _discard(layout: QLayout, widget: QWidget) -> None:
@@ -78,7 +81,34 @@ def usage_text(used: int, length: int, sectors: int, erased: int) -> str:
     return f"{filled}, erasing {sector_text}, {size_text(erased)}"
 
 
+def full_height(table: QTableWidget, rows: int = 0) -> int:
+    """How tall a table has to be to show all of it, or room for ``rows`` if more."""
+    least = rows * table.verticalHeader().defaultSectionSize()
+    across = table.horizontalScrollBar()
+    return (
+        table.horizontalHeader().sizeHint().height()
+        + max(table.verticalHeader().length(), least)
+        + 2 * table.frameWidth()
+        + (across.sizeHint().height() if across.maximum() > 0 else 0)
+    )
+
+
+class PiecesTable(QTableWidget):
+    """A table that asks for the height of its rows, up to MOST_ROWS of them."""
+
+    def sizeHint(self) -> QSize:
+        most = MOST_ROWS * self.verticalHeader().defaultSectionSize()
+        over = max(self.verticalHeader().length() - most, 0)
+        return QSize(super().sizeHint().width(), full_height(self) - over)
+
+    def minimumSizeHint(self) -> QSize:
+        return QSize(super().minimumSizeHint().width(), self.sizeHint().height())
+
+
 class MapView(QWidget):
+    #: What is shown has changed, and with it the height that shows all of it.
+    laid_out = Signal()
+
     def __init__(self) -> None:
         super().__init__()
         self.layout_shown: Layout | None = None
@@ -97,7 +127,7 @@ class MapView(QWidget):
         self.usage.setColumnStretch(1, 1)
         self._usage_widgets: list[QWidget] = []
 
-        self.pieces = QTableWidget(0, len(HEADINGS))
+        self.pieces = PiecesTable(0, len(HEADINGS))
         self.pieces.setHorizontalHeaderLabels(HEADINGS)
         self.pieces.verticalHeader().setVisible(False)
         self.pieces.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -128,6 +158,15 @@ class MapView(QWidget):
         self._show_problems(made)
         self._show_usage(made)
         self._show_pieces(made)
+        self.pieces.updateGeometry()
+        self.laid_out.emit()
+
+    def wanted_height(self) -> int:
+        """How tall this has to be to show all of it, as wide as it is."""
+        around = self.layout()
+        around.activate()
+        whole = around.totalHeightForWidth(self.width())
+        return whole - self.pieces.sizeHint().height() + full_height(self.pieces)
 
     def _show_summary(self, made: Layout, any_files: bool, target: str) -> None:
         if not any_files:

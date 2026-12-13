@@ -124,6 +124,20 @@ def test_two_files_that_claim_the_same_bytes_are_an_error():
     assert messages(layout, ERROR) == ["boot.hex and app.hex both write 0x08001000 to 0x08001FFF."]
 
 
+def test_bytes_that_several_files_claim_are_counted_once():
+    layout = lay_out(
+        [
+            image("app.hex", (0x0800_0000, 0x2000)),
+            image("app.bin", (0x0800_0000, 0x2000)),
+            image("part.hex", (0x0800_0800, 0x100)),
+            image("more.hex", (0x0800_1000, 0x2000), (0x0800_8000, 0x10)),
+        ],
+        REGIONS,
+    )
+    (usage,) = layout.usage
+    assert usage.used == 0x3010
+
+
 def test_files_side_by_side_do_not_overlap():
     layout = lay_out(
         [

@@ -790,3 +790,42 @@ def test_a_script_is_told_and_not_asked_about_a_raw_binary(window, tmp_path):
     files.add_files([str(path)])  # a dialog here would fail the test
     assert files.reread() is None
     assert "app.bin cannot be read" in said(window, ERROR)[-1]
+
+
+def test_the_height_goes_to_whichever_needs_it():
+    share = files_view.share_height
+    assert share(600, 200, 300) == (300, 300), "what is over goes to the list"
+    assert share(600, 200, 500) == (200, 400), "the list has all it wants, the map the rest"
+    assert share(600, 500, 200) == (400, 200)
+    assert share(600, 500, 500) == (300, 300), "neither fits, so half each"
+
+
+def test_the_map_does_not_scroll_while_the_list_has_room(window, tmp_path):
+    window.resize(1400, 1100)
+    files = window.files_view
+    # All at the same address, so that the map says what is wrong as well.
+    files.add_files([hex_file(tmp_path, f"{n}.hex", FLASH_AT, bytes(16)) for n in range(3)])
+    wait_for(lambda: not files._share.isActive())
+    QCoreApplication.processEvents()
+    assert files.map_view.pieces.rowCount() == 3 and files.map_view.problem_labels
+    assert files.map_view.pieces.verticalScrollBar().maximum() == 0
+    assert files.table.verticalScrollBar().maximum() == 0
+
+    files.splitter.splitterMoved.emit(0, 1)
+    files.splitter.setSizes([500, 200])
+    placed = files.splitter.sizes()
+    files.map_view.laid_out.emit()
+    QCoreApplication.processEvents()
+    assert files.splitter.sizes() == placed, "dragged, it stays where it was put"
+
+
+def test_what_is_wrong_is_never_cut_off_in_a_short_window(window, tmp_path):
+    files = window.files_view
+    names = [f"a_rather_long_name_for_a_file_of_firmware_{n}.hex" for n in range(3)]
+    files.add_files([hex_file(tmp_path, name, FLASH_AT, bytes(16)) for name in names])
+    for height in (500, 650, 900):
+        window.resize(1000, height)
+        wait_for(lambda: not files._share.isActive())
+        QCoreApplication.processEvents()
+        for label in files.map_view.problem_labels:
+            assert label.height() >= label.heightForWidth(label.width()), height

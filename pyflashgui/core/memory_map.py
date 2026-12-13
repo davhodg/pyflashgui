@@ -87,7 +87,7 @@ class Usage:
     """How much of one flash region the files take up."""
 
     region: Region
-    used: int  # bytes the files write
+    used: int  # bytes the files write, each counted once
     sectors: int  # sectors those bytes touch, each of which is erased whole
 
     @property
@@ -232,6 +232,15 @@ def _generic(pieces: Iterable[Piece]) -> Problem | None:
     )
 
 
+def _covered(pieces: Iterable[Piece]) -> int:
+    """How many addresses these pieces take up: one claimed twice is still one."""
+    count = reach = 0
+    for piece in sorted(pieces, key=lambda p: p.address):
+        count += max(piece.end - max(piece.address, reach), 0)
+        reach = max(reach, piece.end)
+    return count
+
+
 def _usage(pieces: Iterable[Piece], regions: Sequence[Region]) -> list[Usage]:
     """What each flash region holds, for the ones anything is written to."""
     out = []
@@ -247,7 +256,7 @@ def _usage(pieces: Iterable[Piece], regions: Sequence[Region]) -> list[Usage]:
                 first = (piece.address - region.start) // region.sector_size
                 last = (piece.end - 1 - region.start) // region.sector_size
                 sectors.update(range(first, last + 1))
-        out.append(Usage(region, used=sum(p.length for p in mine), sectors=len(sectors)))
+        out.append(Usage(region, used=_covered(mine), sectors=len(sectors)))
     return out
 
 
