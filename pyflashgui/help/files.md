@@ -19,11 +19,11 @@ Each has a tick: only what is ticked is programmed, verified and shown in the [m
 | ELF (`.elf`, `.axf`, `.out`) | In the file. Read at its load addresses, which is where initialised data is stored in flash. |
 | Intel HEX (`.hex`) | In the file. |
 | Motorola S-record (`.s19`, `.s28`, `.s37`, `.srec`) | In the file. |
-| Raw binary (`.bin`) | None. Type where it starts into **Address**, in hexadecimal. |
+| Raw binary (`.bin`) | None. Adding one asks where it starts, in hexadecimal. |
 
 The format is told from what is in the file, not from its name.
 
-**A raw binary cannot be read until it has an address.** It is bytes and nothing else, and pyflashgui does not guess at zero. Double-click its **Address** and type one, such as `08000000`; a leading `0x` is taken too.
+**A raw binary cannot be read until it has an address.** It is bytes and nothing else, and pyflashgui does not guess at zero. **Add...** asks for one, such as `08000000`; a leading `0x` is taken too, and one can be typed over afterwards by double-clicking it under **From**. Cancelled, the file is on the list as *Needs an address*, and is asked about again when it is shown, compared, programmed or verified.
 
 **A file is read again every time it is used**, and whenever it changes on disc, so the list, the memory map and the file's Memory pane follow each build and **Program** always sends what the file holds now. A file that cannot be read says *Cannot be read* in the list; hover over it for why.
 

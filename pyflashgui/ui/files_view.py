@@ -25,6 +25,7 @@ from pathlib import Path
 from PySide6.QtCore import QFileSystemWatcher, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QDialog,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -49,9 +50,10 @@ from pyflashgui.backends.base import (
 from pyflashgui.core import images
 from pyflashgui.core.context import Context
 from pyflashgui.core.flasher import Flasher, size_text
-from pyflashgui.core.images import Image, ImageError, Segment
+from pyflashgui.core.images import Image, ImageError, NeedsAddressError, Segment
 from pyflashgui.core.memory_map import lay_out
 from pyflashgui.ui import folders, fonts, icons, messages
+from pyflashgui.ui.address_dialog import AddressDialog
 from pyflashgui.ui.buttons import SplitButton
 from pyflashgui.ui.confirm import Confirmations
 from pyflashgui.ui.erase_dialog import EraseDialog
@@ -113,6 +115,8 @@ class Entry:
     image: Image | None = None
     #: Why it could not be read, when it could not.
     problem: str = ""
+    #: Whether that is only that nothing has said where it starts.
+    needs_address: bool = False
     #: The target it was read from, for one that was. Empty for a file.
     target: str = ""
     #: When it was read from the target, as it is shown.
@@ -137,8 +141,10 @@ class Entry:
             return  # there is no file to read it from again
         try:
             self.image, self.problem = images.read(self.path, self.address), ""
+            self.needs_address = False
         except ImageError as exc:
             self.image, self.problem = None, str(exc)
+            self.needs_address = isinstance(exc, NeedsAddressError)
 
 
 def parse_address(text: str) -> int | None:
@@ -440,8 +446,12 @@ class FilesView(QWidget):
         if Path(path).exists() and path not in self._watcher.files():
             self._watcher.addPath(path)
 
-    def add_files(self, paths: list[str]) -> None:
-        """Put these files on the list, each once."""
+    def add_files(self, paths: list[str], ask: bool = False) -> None:
+        """Put these files on the list, each once.
+
+        A raw binary is on it with no address. ``ask`` asks for one, as Add
+        does; a script that adds files is not stopped by a question.
+        """
         have = {Path(e.path) for e in self.entries if not e.is_read}
         added = []
         for path in paths:
@@ -459,6 +469,11 @@ class FilesView(QWidget):
         for entry in added:
             if entry.image is not None:
                 self.opened.emit(entry)
+            elif entry.needs_address and not (ask and self._ask_address(entry)):
+                self.ctx.events.warning(
+                    f"{entry.name} is raw binary, which holds no addresses: it needs the "
+                    "address it starts at. Double-click it in Files to give it one."
+                )
 
     def add_read(self, address: int, data: bytes, target: str) -> Entry:
         """Put what has just been read from a target on the list, and show it.
@@ -519,8 +534,15 @@ class FilesView(QWidget):
             self.removed.emit(entry)
 
     def show_selected(self) -> None:
-        for row in self._selected():
-            self.opened.emit(self.entries[row])
+        for entry in [self.entries[row] for row in self._selected()]:
+            self._open(entry)
+
+    def _open(self, entry: Entry) -> None:
+        """Show an entry, asking first where it starts if nothing has said."""
+        if entry.needs_address:
+            self._ask_address(entry)  # which shows it, once it has one
+        else:
+            self.opened.emit(entry)
 
     def compare_selected(self) -> None:
         """Compare the two selected: one is shown, marked where the other differs.
@@ -533,6 +555,8 @@ class FilesView(QWidget):
         if len(chosen) != 2:
             return
         for entry in chosen:
+            if entry.needs_address and not self._ask_address(entry):
+                return
             if entry.image is None:
                 self.ctx.events.error(
                     f"{entry.name} cannot be read, so there is nothing to compare: {entry.problem}"
@@ -546,7 +570,7 @@ class FilesView(QWidget):
     def _on_double_click(self, item: QTableWidgetItem) -> None:
         # Not where a double click is how an address is typed.
         if not item.flags() & Qt.ItemIsEditable:
-            self.opened.emit(self.entries[item.row()])
+            self._open(self.entries[item.row()])
 
     def refill(self) -> None:
         """Show the list again, when something about an entry has changed."""
@@ -571,8 +595,39 @@ class FilesView(QWidget):
             images.READ_FILTER,
             Path.home(),
         )
-        if path:
-            self.add_files([path])
+        if not path:
+            return
+        entry = next(
+            (e for e in self.entries if not e.is_read and Path(e.path) == Path(path)), None
+        )
+        if entry is not None and entry.needs_address:
+            self._ask_address(entry)
+        else:
+            self.add_files([path], ask=True)
+
+    def _ask_address(self, entry: Entry) -> bool:
+        """Ask where a raw binary starts. Whether it can be read now.
+
+        Cancelled, it stays on the list without one, and is asked about again
+        when something next needs it.
+        """
+        dialog = AddressDialog(entry.name, self)
+        if dialog.exec() != QDialog.Accepted or (address := dialog.value()) is None:
+            return False
+        self._give_address(entry, address)
+        return entry.image is not None
+
+    def _give_address(self, entry: Entry, address: int) -> None:
+        """Read a raw binary at this address. The first one it is given opens it."""
+        first = entry.needs_address
+        entry.address = address
+        entry.read()
+        opens = first and entry.image is not None
+        if opens:
+            self.ctx.events.information(f"Added {entry.image.summary()}")
+        self._changed()
+        if opens:
+            self.opened.emit(entry)
 
     def _changed(self) -> None:
         self._save()
@@ -610,7 +665,9 @@ class FilesView(QWidget):
                 f"{max(s.end for s in image.segments) - 1:08X}" if image and image.segments else ""
             )
             end.setFont(fonts.mono())
-            needs_address = image is None and images.looks_binary(entry.path)
+            needs_address = entry.needs_address or (
+                image is None and images.looks_binary(entry.path)
+            )
             is_binary = not entry.is_read and (
                 (image is not None and image.format == images.BINARY) or needs_address
             )
@@ -627,7 +684,7 @@ class FilesView(QWidget):
             if entry.problem:
                 # In words in the row, and whole in the tooltip: a row that
                 # only turned a colour would not say what was wrong with it.
-                format_item.setText("Cannot be read")
+                format_item.setText("Needs an address" if entry.needs_address else "Cannot be read")
                 for item in (name, format_item, address, end, size):
                     item.setToolTip(f"{entry.path}\n\n{entry.problem}")
             for column, item in enumerate((name, format_item, address, end, size)):
@@ -652,10 +709,9 @@ class FilesView(QWidget):
                     f"{item.text()!r} is not an address: it wants hexadecimal, such as 0x08000000."
                 )
             else:
-                entry.address = address
-                entry.read()
-            # Filled again either way, so the cell shows what was taken and
-            # not what was typed.
+                self._give_address(entry, address)
+                return
+            # Filled again, so the cell shows what is kept and not what was typed.
             self._changed()
 
     # --- following the files on disc -------------------------------------------------
@@ -679,11 +735,17 @@ class FilesView(QWidget):
         """What is ticked, the files as they were last read, for the memory map."""
         return [e.image for e in self.entries if e.enabled and e.image is not None]
 
-    def reread(self) -> list[Image] | None:
-        """What is ticked, the files read now. None, having said why, if one cannot be."""
+    def reread(self, ask: bool = False) -> list[Image] | None:
+        """What is ticked, the files read now. None, having said why, if one cannot be.
+
+        ``ask`` asks where a raw binary starts if nothing has said, as the
+        buttons do; a script is told that it cannot be read.
+        """
         ticked = [e for e in self.entries if e.enabled]
         for entry in ticked:
             entry.read()
+            if ask and entry.needs_address and not self._ask_address(entry):
+                break
         self._fill()
         self.changed.emit()
         failed = [e for e in ticked if e.image is None]
@@ -706,7 +768,7 @@ class FilesView(QWidget):
         name. The target is left as programming leaves it, stopped: starting
         it is Reset's to do, when whoever is at the board is ready for it.
         """
-        if (files := self.reread()) is None:
+        if (files := self.reread(ask=True)) is None:
             return
         if not files:
             self.ctx.events.warning("There is nothing to program: nothing is ticked.")
@@ -763,7 +825,7 @@ class FilesView(QWidget):
         )
 
     def verify(self) -> None:
-        if (files := self.reread()) is not None:
+        if (files := self.reread(ask=True)) is not None:
             self.flasher.verify(files)
 
     def erase(self) -> None:

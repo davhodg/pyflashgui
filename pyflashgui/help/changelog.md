@@ -9,6 +9,13 @@ since the last version, and comes out in the next one.
 
 ## [Unreleased]
 
+### Changed
+
+- **Adding a raw binary asks where it starts.** It went on the list as *Cannot be read*, with
+  only a tooltip to say that it wanted an address. Cancelled, it is on the list as *Needs an
+  address*, and is asked about again when it is shown, compared, programmed or verified. Once it
+  has one it opens in a Memory pane like any other file.
+
 ## [0.2.7] - 2026-12-13
 
 ### Changed

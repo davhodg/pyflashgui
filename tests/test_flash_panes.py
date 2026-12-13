@@ -8,7 +8,7 @@ import time
 import bincopy
 import pytest
 from PySide6.QtCore import QCoreApplication, QSettings, Qt
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QDialog, QMessageBox
 
 from pyflashgui import backends
 from pyflashgui.core.events import ERROR, GOOD, INFORMATION, WARNING
@@ -157,7 +157,7 @@ def test_a_raw_binary_waits_for_its_address(window, tmp_path):
     path = tmp_path / "app.bin"
     path.write_bytes(bytes(64))
     files.add_files([str(path)])
-    assert files.table.item(0, FORMAT).text() == "Cannot be read"
+    assert files.table.item(0, FORMAT).text() == "Needs an address"
     assert "start address" in files.table.item(0, FORMAT).toolTip()
     assert files.loaded() == []
     assert files.table.item(0, ADDRESS).flags() & Qt.ItemIsEditable
@@ -690,3 +690,103 @@ def test_looking_for_probes_is_shown_while_it_goes_on(window, monkeypatch):
     wait_for(lambda: seen[-1] is False and len(seen) == 4)
     assert bar.refresh.isEnabled() and bar.probe.currentText() == probe_bar.NO_PROBES
     assert said(window, WARNING)[-1] == "The USB driver is not answering."
+
+
+def test_adding_a_raw_binary_asks_where_it_starts(window, tmp_path, monkeypatch):
+    files = window.files_view
+    path = tmp_path / "app.bin"
+    path.write_bytes(b"abcd")
+    opened = []
+    files.opened.connect(opened.append)
+    monkeypatch.setattr(files_view.folders, "open_file", lambda *_a, **_k: str(path))
+
+    monkeypatch.setattr(files_view.AddressDialog, "exec", lambda _d: QDialog.Rejected)
+    files._add_dialog()
+    assert files.table.item(0, FORMAT).text() == "Needs an address", "cancelled, it is listed"
+    assert "needs the address" in said(window, WARNING)[-1] and opened == []
+
+    def answer(dialog):
+        dialog._accept()
+        assert "hexadecimal" in dialog.problem.text(), "nothing typed is not an address"
+        dialog.address.setText("0x08000100")
+        dialog._accept()
+        return dialog.result()
+
+    monkeypatch.setattr(files_view.AddressDialog, "exec", answer)
+    files._add_dialog()
+    (entry,) = files.entries
+    assert entry.image.address == FLASH_AT + 0x100 and opened == [entry]
+    assert files.table.item(0, FORMAT).text() == "raw binary"
+    files._add_dialog()
+    assert files.entries == [entry], "the same one twice is one, and not asked about again"
+
+
+def test_a_raw_binary_without_an_address_asks_when_double_clicked(window, tmp_path, monkeypatch):
+    files = window.files_view
+    path = tmp_path / "app.bin"
+    path.write_bytes(b"abcd")
+    files.add_files([str(path)])
+    opened = []
+    files.opened.connect(opened.append)
+
+    def answer(dialog):
+        dialog.address.setText("08000000")
+        return QDialog.Accepted
+
+    monkeypatch.setattr(files_view.AddressDialog, "exec", answer)
+    files._on_double_click(files.table.item(0, FILE))
+    assert files.entries[0].image.address == FLASH_AT and opened == files.entries
+
+
+@pytest.mark.parametrize("use", ["show", "compare", "program", "verify"])
+def test_a_raw_binary_without_an_address_is_asked_about_when_it_is_used(
+    window, tmp_path, monkeypatch, use
+):
+    files = window.files_view
+    path = tmp_path / "app.bin"
+    path.write_bytes(b"abcd")
+    files.add_files([str(path), hex_file(tmp_path, "app.hex", FLASH_AT + 0x100, b"abcd")])
+    files.entries[1].enabled = False
+    if use == "compare":
+        files.table.selectAll()
+    else:
+        files.table.selectRow(0)
+    compared, sent = [], []
+    files.compare_requested.disconnect()
+    files.compare_requested.connect(lambda a, b: compared.append((a, b)))
+    monkeypatch.setattr(files.flasher, "verify", sent.append)
+    monkeypatch.setattr(files.flasher, "program", lambda images, *_a, **_k: sent.append(images))
+    act = {
+        "show": files.show_selected,
+        "compare": files.compare_selected,
+        "program": files.program,
+        "verify": files.verify,
+    }[use]
+    asked = []
+
+    def cancel(dialog):
+        asked.append(dialog)
+        return QDialog.Rejected
+
+    monkeypatch.setattr(files_view.AddressDialog, "exec", cancel)
+    act()
+    assert len(asked) == 1 and files.entries[0].needs_address and not compared and not sent
+
+    def answer(dialog):
+        dialog.address.setText("08000000")
+        return QDialog.Accepted
+
+    monkeypatch.setattr(files_view.AddressDialog, "exec", answer)
+    act()
+    assert files.entries[0].image.address == FLASH_AT
+    assert len(compared) == (use == "compare")
+    assert len(sent) == (use in ("program", "verify"))
+
+
+def test_a_script_is_told_and_not_asked_about_a_raw_binary(window, tmp_path):
+    files = window.files_view
+    path = tmp_path / "app.bin"
+    path.write_bytes(b"abcd")
+    files.add_files([str(path)])  # a dialog here would fail the test
+    assert files.reread() is None
+    assert "app.bin cannot be read" in said(window, ERROR)[-1]

@@ -130,6 +130,10 @@ class Image:
         return line
 
 
+class NeedsAddressError(ImageError):
+    """The file is raw binary, and nothing has said where it starts."""
+
+
 def looks_binary(path: str) -> bool:
     """Whether choosing this file will need an address typed in.
 
@@ -224,7 +228,7 @@ def read(path: str, address: int | None = None) -> Image:
             raise ImageError(f"not readable as {fmt}: {exc}") from exc
     else:
         if address is None:
-            raise ImageError(
+            raise NeedsAddressError(
                 "this file is raw binary -- it carries no addresses, so the "
                 "start address has to be supplied"
             )

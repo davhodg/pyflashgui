@@ -126,10 +126,17 @@ def comparison_text(made: Comparison, address_of: Callable[[int], int] | None = 
     # What each has that the other does not is said, and is not a
     # difference: neither is wrong about what it does not mention.
     if made.outside:
-        said += f" {size_text(made.outside)} of {made.name} are outside what is shown here."
+        size = size_text(made.outside)
+        said += f" {size} of {made.name} {_are(size)} outside what is shown here."
     if made.unmentioned:
-        said += f" {size_text(made.unmentioned)} of what is shown here are not in {made.name}."
+        size = size_text(made.unmentioned)
+        said += f" {size} of what is shown here {_are(size)} not in {made.name}."
     return said
+
+
+def _are(size: str) -> str:
+    """The verb for a size in words: 2 bytes are, 1 byte or 4 KiB is."""
+    return "are" if size.endswith("bytes") else "is"
 
 
 def difference_text(
