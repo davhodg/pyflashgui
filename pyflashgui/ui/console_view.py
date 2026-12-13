@@ -25,13 +25,14 @@ import traceback
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QKeyEvent, QTextCursor, QTextOption
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPlainTextEdit,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -59,7 +60,8 @@ STOP_TIP = (
     "the probe or the next wait. What the probe is doing now is\n"
     "cancelled if it can be: a read or a verify can, programming cannot."
 )
-#: The most lines the box typed into grows to before it scrolls.
+#: The most rows the box typed into grows to before it scrolls, where the pane
+#: has room for them.
 TALLEST = 10
 #: What Tab puts in, and what a line after a colon is indented by.
 INDENT = "    "
@@ -124,7 +126,8 @@ class _Typed(QPlainTextEdit):
     Enter is the end of it, and says so with ``entered``; Shift+Enter
     is another line, indented as the one before and further after a colon.
     One line tall until there is more, so that it looks like the prompt it
-    mostly is.
+    mostly is. A line too long for it is folded and not scrolled: a
+    scrollbar along a box one line tall covers the line.
     """
 
     entered = Signal()
@@ -134,7 +137,9 @@ class _Typed(QPlainTextEdit):
         self.history: list[str] = []
         self._pos = 0
         self._draft = ""
-        self.setWordWrapMode(QTextOption.NoWrap)
+        self.setWordWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)
         self.setTabChangesFocus(False)
         self.textChanged.connect(self._fit)
         self._fit()
@@ -147,11 +152,45 @@ class _Typed(QPlainTextEdit):
         self.setPlainText(text)
         self.moveCursor(QTextCursor.End)
 
-    def _fit(self) -> None:
-        lines = min(max(self.document().blockCount(), 1), TALLEST)
+    def _rows(self) -> int:
+        """How many rows the text takes up on screen, its long lines folded."""
+        rows, block, laid_out = 0, self.document().begin(), self.document().documentLayout()
+        while block.isValid():
+            laid_out.blockBoundingRect(block)  # folds it, if it has not been yet
+            rows += max(block.layout().lineCount(), 1)
+            block = block.next()
+        return rows
+
+    def _row_in_line(self) -> tuple[int, int]:
+        """Which row of its folded line the cursor is on, and how many there are."""
+        cursor = self.textCursor()
+        laid_out = cursor.block().layout()
+        row = laid_out.lineForTextPosition(cursor.positionInBlock())
+        return (row.lineNumber() if row.isValid() else 0), max(laid_out.lineCount(), 1)
+
+    def _height_of(self, rows: int) -> int:
         margins = self.contentsMargins()
         frame = 2 * int(self.document().documentMargin()) + margins.top() + margins.bottom()
-        self.setFixedHeight(self.fontMetrics().lineSpacing() * lines + frame)
+        return self.fontMetrics().lineSpacing() * rows + frame
+
+    def sizeHint(self) -> QSize:
+        return QSize(super().sizeHint().width(), self._height_of(min(self._rows(), TALLEST)))
+
+    def minimumSizeHint(self) -> QSize:
+        # One row, whatever is in it: where the pane is short this is what gives
+        # way, rather than the pane being pushed taller by what is typed.
+        return QSize(super().minimumSizeHint().width(), self._height_of(1))
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._fit()  # folded elsewhere, or with more or less room than before
+
+    def _fit(self) -> None:
+        """Ask for the height of what is typed, and scroll only if it is not given."""
+        self.updateGeometry()
+        short = self.height() < self._height_of(self._rows())
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded if short else Qt.ScrollBarAlwaysOff)
+        self.ensureCursorVisible()
 
     def _new_line(self) -> None:
         """Another line, indented as this one, and further after a colon."""
@@ -178,10 +217,12 @@ class _Typed(QPlainTextEdit):
             self.insertPlainText(INDENT)
             return
         cursor = self.textCursor()
-        # Within what is typed, Up and Down move between its lines; only from
-        # the first line, or the last, do they go through what came before.
-        on_edge = (event.key() == Qt.Key_Up and cursor.blockNumber() == 0) or (
-            event.key() == Qt.Key_Down and cursor.blockNumber() == self.document().blockCount() - 1
+        # Within what is typed, Up and Down move between its rows; only from
+        # the first row, or the last, do they go through what came before.
+        row, rows = self._row_in_line()
+        last = self.document().blockCount() - 1
+        on_edge = (event.key() == Qt.Key_Up and cursor.blockNumber() == 0 and row == 0) or (
+            event.key() == Qt.Key_Down and cursor.blockNumber() == last and row == rows - 1
         )
         if event.key() in (Qt.Key_Up, Qt.Key_Down) and self.history and on_edge:
             if self._pos == len(self.history):
@@ -231,8 +272,9 @@ class ConsoleView(QWidget):
         row = QHBoxLayout()
         row.addWidget(self.prompt)
         row.addWidget(self.input, 1)
-        row.addWidget(self.run_button)
-        row.addWidget(self.stop_button)
+        # Aligned, or a row is no taller than the buttons in it are.
+        row.addWidget(self.run_button, 0, Qt.AlignVCenter)
+        row.addWidget(self.stop_button, 0, Qt.AlignVCenter)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
         layout.addWidget(self.output)

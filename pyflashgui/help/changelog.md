@@ -24,11 +24,13 @@ since the last version, and comes out in the next one.
 
 - The memory map counted addresses that two files both write to once for each file, so that a
   region could be said to be more than full.
-- **Reset starts the target through pyOCD**, where it was stopped beforehand, as programming
-  leaves it. On an RP2350 it stayed stopped after every kind of reset, and the Event Log said
-  that it had been reset.
+- **Reset starts every core of the target through pyOCD**, where it was stopped beforehand, as
+  connecting and programming leave it. On an RP2350, which has two, only the first was started,
+  and firmware that uses both did not run until it was disconnected.
 - Restarting the processor only, through pyOCD, did nothing on a Cortex-M other than an M3, M4
   or M7.
+- A line too long for the box in the Python Console is folded, and the box grows to show it
+  as far as the pane has room. It brought up scrollbars, which covered the line.
 - A reset by the reset pin that does not reach a stopped target, the probe not being wired to
   the pin, is said to have failed.
 

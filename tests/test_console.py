@@ -301,3 +301,54 @@ def test_there_is_no_clear_button_beside_run_and_stop(window):
 
     named = {b.text() for b in window.console.findChildren(QPushButton)}
     assert "Clear" not in named and {"Run script...", "Stop"} <= named
+
+
+def test_a_line_too_long_for_the_box_is_folded_and_all_of_it_is_shown(window, console):
+    from PySide6.QtCore import QEvent
+    from PySide6.QtGui import QKeyEvent, QTextCursor
+
+    window.panes.show("console")  # folded to the width it has on screen
+    QCoreApplication.processEvents()
+    box = console.input
+    box.setText("1")
+    QCoreApplication.processEvents()
+    one = box.height()
+    typed(console, "41 + 1")
+    line = "print(" + ", ".join(f"flash.read(0x{n:08X}, 4)" for n in range(20)) + ")"
+    box.setText(line)
+    QCoreApplication.processEvents()
+    rows = box._rows()
+    assert rows > 1 and box.text() == line, "folded on screen only"
+    assert box.height() >= one + (min(rows, 10) - 1) * box.fontMetrics().lineSpacing()
+    assert not box.horizontalScrollBar().isVisible()
+    assert box.verticalScrollBar().isVisible() == (rows > 10)
+
+    up = QKeyEvent(QEvent.KeyPress, Qt.Key_Up, Qt.NoModifier)
+    box.keyPressEvent(up)
+    assert box.text() == line, "up a row of the same line, not back to the last one typed"
+    box.moveCursor(QTextCursor.Start)
+    box.keyPressEvent(up)
+    assert box.text() == "41 + 1"
+    QCoreApplication.processEvents()
+    assert box.height() == one
+
+
+def test_a_short_pane_is_not_pushed_taller_by_what_is_typed(window):
+    """The box scrolls instead, and the pane can be made smaller with it full."""
+    console = ConsoleView({}, window.flash, window.ctx)
+    console.show()
+    least = console.minimumSizeHint().height()
+    console.input.setText("\n".join(f"a{n} = {n}" for n in range(30)))
+    assert console.minimumSizeHint().height() == least
+    box = console.input
+    for height in (600, 200, least):
+        console.resize(700, height)
+        for _ in range(5):
+            QCoreApplication.processEvents()
+        assert console.height() == height
+        assert console.output.isVisible() and console.output.height() > 0
+        assert box.height() <= box._height_of(10)
+        assert box.verticalScrollBar().isVisible()
+        at = box.cursorRect()
+        assert 0 <= at.top() and at.bottom() <= box.viewport().height() + 4, "the cursor shows"
+    console.close()

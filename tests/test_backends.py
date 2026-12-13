@@ -727,6 +727,7 @@ class StoppedTarget:
         self.resets, self.pc, self.asked, self.resumed = resets, 0x2000_0000, [], 0
         self.state = Target.State.HALTED
         self.selected_core = self
+        self.cores = {0: self}
         self.node_name = None
         self.supported_reset_types = {Target.ResetType.VECTRESET} if vectreset else set()
 
@@ -771,10 +772,34 @@ def test_a_target_left_stopped_by_its_reset_is_started(kind):
     assert target.resumed == 1
 
 
+def test_every_core_left_stopped_is_started():
+    """Reported on an RP2350: the first ran, and waited for the second."""
+    from pyocd.core.target import Target
+
+    target, second = StoppedTarget(), StoppedTarget()
+    target.state = Target.State.RUNNING
+    target.cores[1] = second
+    connected_to(target).reset()
+    assert (target.resumed, second.resumed) == (0, 1)
+
+
+def test_a_second_core_that_does_not_answer_does_not_fail_the_reset():
+    target, second = StoppedTarget(), StoppedTarget()
+
+    def off():
+        raise RuntimeError("switched off")
+
+    second.get_state = off
+    target.cores[1] = second
+    connected_to(target).reset()
+    assert target.resumed == 1
+
+
 def test_a_reset_that_is_to_stop_the_target_leaves_it_stopped():
-    target = StoppedTarget()
+    target, second = StoppedTarget(), StoppedTarget()
+    target.cores[1] = second
     connected_to(target).reset(halt=True)
-    assert target.resumed == 0
+    assert target.resumed == second.resumed == 0
 
 
 def test_a_reset_pin_that_is_not_wired_is_said_and_the_target_not_started():

@@ -457,19 +457,28 @@ class PyocdConnection(Connection):
             return None
 
     def _let_run(self) -> None:
-        """Start the processor, if a reset has left it stopped.
+        """Start every core that a reset has left stopped, as disconnecting does.
 
-        Reported on an RP2350: stopped when it was reset, as programming
-        leaves it, it was stopped after the reset as well, whichever way it
-        was done, and its firmware ran only once it was disconnected.
-        pyOCD's reset does not start it.
+        Reported on an RP2350, which has two: connecting stops both, and
+        pyOCD's reset starts only the one it resets. The firmware then ran on
+        the first and waited for the second, and looked as if the reset had
+        done nothing until it was disconnected.
         """
-        if self._stopped_at() is None:
-            return
-        try:
-            self._target().resume()
-        except Exception as exc:
-            raise _said("Starting the target after its reset", exc) from exc
+        from pyocd.core.target import Target
+
+        target = self._target()
+        main = getattr(target, "selected_core", None)
+        cores = getattr(target, "cores", {}).values()
+        # The others first, so that they are there when the main one wants them.
+        for core in sorted(cores, key=lambda c: c is main):
+            try:
+                if core.get_state() == Target.State.HALTED:
+                    core.resume()
+            except Exception as exc:
+                # Another core may be switched off, or held in reset by the
+                # main one until its firmware starts it: that is not a failure.
+                if core is main:
+                    raise _said("Starting the target after its reset", exc) from exc
 
     def _answers(self) -> bool:
         """Whether the target can still be reached, by reading which processor it is.
