@@ -71,7 +71,7 @@ ERASED_KEY = "memory.erased"
 
 #: What Find looks for: bytes written in hexadecimal, or the characters
 #: themselves.
-AS_BYTES, AS_TEXT = "Bytes", "Text"
+AS_BYTES, AS_TEXT = "Bytes (hex)", "Text"
 
 GOTO_TIP = (
     "An address in what was read, in hexadecimal. Enter goes to the row it\n"
@@ -390,7 +390,7 @@ class MemoryView(QWidget):
             shortcut.activated.connect(slot)
 
         looking = QHBoxLayout()
-        looking.addWidget(QLabel("Go to:"))
+        looking.addWidget(QLabel("Go to (hex):"))
         looking.addWidget(self.goto)
         looking.addWidget(QLabel("Find:"))
         looking.addWidget(self.find_as)

@@ -50,6 +50,15 @@ class Region:
     #: where nothing says, so a Memory pane lets it be chosen as well.
     erased: int = 0xFF
 
+    def __repr__(self) -> str:
+        """As the Python Console shows it: addresses and sizes in hexadecimal."""
+        return (
+            f"Region(name={self.name!r}, start=0x{self.start:08X}, length=0x{self.length:X}, "
+            f"kind={self.kind!r}, sector_size=0x{self.sector_size:X}, "
+            f"page_size=0x{self.page_size:X}, alias_of={self.alias_of!r}, "
+            f"erased=0x{self.erased:02X})"
+        )
+
     @property
     def end(self) -> int:
         """The address after the last byte."""

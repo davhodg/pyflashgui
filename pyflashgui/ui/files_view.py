@@ -649,7 +649,7 @@ class FilesView(QWidget):
             address = parse_address(item.text())
             if address is None:
                 self.ctx.events.warning(
-                    f"{item.text()!r} is not an address: it wants hexadecimal, such as 08000000."
+                    f"{item.text()!r} is not an address: it wants hexadecimal, such as 0x08000000."
                 )
             else:
                 entry.address = address

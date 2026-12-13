@@ -22,6 +22,14 @@ def messages(layout, level=None) -> list[str]:
     return [p.message for p in layout.problems if level is None or p.level == level]
 
 
+def test_a_region_is_shown_in_hexadecimal_and_reads_back_as_itself():
+    shown = repr(FLASH_REGION)
+    assert "start=0x08000000, length=0x10000," in shown
+    assert "sector_size=0x1000, page_size=0x100," in shown and "erased=0xFF" in shown
+    for region in REGIONS:
+        assert eval(repr(region), {"Region": Region}) == region
+
+
 def test_a_file_that_fits_has_nothing_wrong_with_it():
     layout = lay_out([image("app.hex", (0x0800_0000, 0x1800))], REGIONS)
     assert layout.checked and layout.programmable and not layout.problems

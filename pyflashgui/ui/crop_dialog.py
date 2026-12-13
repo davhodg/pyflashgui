@@ -142,7 +142,7 @@ class CropDialog(QDialog):
                 f"The start wants an address from 0x{self._address:08X} to 0x{end - 1:08X}."
             )
         if length is None or length <= 0:
-            return self._refuse("The length wants a hexadecimal number of bytes, such as 1000.")
+            return self._refuse("The length wants a hexadecimal number of bytes, such as 0x1000.")
         if start + length > end:
             return self._refuse(f"That runs past the end of what is shown, at 0x{end - 1:08X}.")
         offset = start - self._address

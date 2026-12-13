@@ -127,10 +127,10 @@ class EraseDialog(QDialog):
         address = parse_number(self.address.text())
         length = parse_number(self.length.text())
         if address is None or not 0 <= address <= 0xFFFF_FFFF:
-            self.problem.setText("The address wants a hexadecimal number, such as 08000000.")
+            self.problem.setText("The address wants a hexadecimal number, such as 0x08000000.")
             return False, None
         if length is None or length <= 0:
-            self.problem.setText("The length wants a hexadecimal number of bytes, such as 1000.")
+            self.problem.setText("The length wants a hexadecimal number of bytes, such as 0x1000.")
             return False, None
         if address + length > 0x1_0000_0000:
             self.problem.setText("That runs past the end of a 32-bit address space.")
