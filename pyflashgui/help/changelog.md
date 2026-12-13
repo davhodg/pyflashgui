@@ -9,6 +9,8 @@ since the last version, and comes out in the next one.
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-13
+
 ### Changed
 
 - **Addresses in sentences start with `0x`**: in the Event Log, in messages, in the dialogs and
@@ -266,7 +268,8 @@ since the last version, and comes out in the next one.
   for updates.
 - Launchers for a source folder on Windows and Linux, and the build of the Windows installer.
 
-[Unreleased]: https://github.com/davhodg/pyflashgui/compare/v0.2.6...HEAD
+[Unreleased]: https://github.com/davhodg/pyflashgui/compare/v0.2.7...HEAD
+[0.2.7]: https://github.com/davhodg/pyflashgui/compare/v0.2.6...v0.2.7
 [0.2.6]: https://github.com/davhodg/pyflashgui/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/davhodg/pyflashgui/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/davhodg/pyflashgui/compare/v0.2.3...v0.2.4
