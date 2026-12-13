@@ -27,8 +27,9 @@ since the last version, and comes out in the next one.
 - **Reset starts every core of the target through pyOCD**, where it was stopped beforehand, as
   connecting and programming leave it. On an RP2350, which has two, only the first was started,
   and firmware that uses both did not run until it was disconnected.
-- Restarting the processor only, through pyOCD, did nothing on a Cortex-M other than an M3, M4
-  or M7.
+- Restarting the processor only, through pyOCD, is refused where the processor has no such reset,
+  as most but the Cortex-M3, M4 and M7 have not. It did nothing there, and was said to have been
+  done.
 - A line too long for the box in the Python Console is folded, and the box grows to show it
   as far as the pane has room. It brought up scrollbars, which covered the line.
 - A reset by the reset pin that does not reach a stopped target, the probe not being wired to

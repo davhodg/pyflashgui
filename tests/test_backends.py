@@ -767,7 +767,7 @@ def connected_to(target):
 
 @pytest.mark.parametrize("kind", ["default", "pin", "system", "core"])
 def test_a_target_left_stopped_by_its_reset_is_started(kind):
-    target = StoppedTarget()
+    target = StoppedTarget(vectreset=True)
     connected_to(target).reset(kind=kind)
     assert target.resumed == 1
 
@@ -810,11 +810,12 @@ def test_a_reset_pin_that_is_not_wired_is_said_and_the_target_not_started():
     assert target.resumed == 0
 
 
-def test_a_core_that_cannot_be_reset_alone_has_it_done_for_it():
+def test_a_core_that_cannot_be_reset_alone_is_said_and_left_as_it_is():
     from pyocd.core.target import Target
 
     without, having = StoppedTarget(), StoppedTarget(vectreset=True)
-    connected_to(without).reset(kind="core")
+    with pytest.raises(BackendError, match="cannot be restarted on its own"):
+        connected_to(without).reset(kind="core")
+    assert without.asked == [] and without.resumed == 0
     connected_to(having).reset(kind="core")
-    assert without.asked == [Target.ResetType.EMULATED]
     assert having.asked == [Target.ResetType.CORE]

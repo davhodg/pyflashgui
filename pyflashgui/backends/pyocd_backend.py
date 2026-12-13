@@ -399,7 +399,9 @@ class PyocdConnection(Connection):
         # None is pyOCD's own choice: the session's, or the target's.
         reset_type = getattr(Target.ResetType, _RESET_TYPES[kind]) if _RESET_TYPES[kind] else None
         if kind == RESET_CORE and self._has_no_core_reset():
-            reset_type = Target.ResetType.EMULATED
+            raise BackendError(
+                "This processor cannot be restarted on its own: reset it by software instead."
+            )
         before = self._stopped_at()
         try:
             if halt:
@@ -432,7 +434,10 @@ class PyocdConnection(Connection):
 
         It asks for VECTRESET, which only a v7-M core has: pyOCD 0.46 asks an
         RP2350 for it all the same, and nothing happens. A pack may have a way
-        of its own, which is then what is used.
+        of its own, which is then what is used. pyOCD can also imitate one by
+        writing the registers, which is not used instead: on an RP2350 it
+        turns off a coprocessor that the boot ROM needs, and the firmware
+        crashes as it starts.
         """
         from pyocd.core.target import Target
 
