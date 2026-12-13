@@ -716,3 +716,80 @@ def test_flash_says_what_it_reads_as_once_erased():
         (0x0C00_0000, 0x00),
         (0x2000_0000, 0xFF),
     ]
+
+
+class StoppedTarget:
+    """A target that a reset leaves stopped, as an RP2350 is after programming."""
+
+    def __init__(self, resets: bool = True, vectreset: bool = False):
+        from pyocd.core.target import Target
+
+        self.resets, self.pc, self.asked, self.resumed = resets, 0x2000_0000, [], 0
+        self.state = Target.State.HALTED
+        self.selected_core = self
+        self.node_name = None
+        self.supported_reset_types = {Target.ResetType.VECTRESET} if vectreset else set()
+
+    def has_debug_sequence(self, _name, pname=None):
+        return False
+
+    def reset(self, reset_type=None):
+        self.asked.append(reset_type)
+        if self.resets:
+            self.pc = 0x88
+
+    reset_and_halt = reset
+
+    def get_state(self):
+        return self.state
+
+    def read_core_register(self, name):
+        assert name == "pc"
+        return self.pc
+
+    def read32(self, _address):
+        return 0x411FD210
+
+    def resume(self):
+        from pyocd.core.target import Target
+
+        self.state, self.resumed = Target.State.RUNNING, self.resumed + 1
+
+
+def connected_to(target):
+    from types import SimpleNamespace
+
+    from pyflashgui.backends.pyocd_backend import PyocdConnection
+
+    return PyocdConnection(SimpleNamespace(target=target))
+
+
+@pytest.mark.parametrize("kind", ["default", "pin", "system", "core"])
+def test_a_target_left_stopped_by_its_reset_is_started(kind):
+    target = StoppedTarget()
+    connected_to(target).reset(kind=kind)
+    assert target.resumed == 1
+
+
+def test_a_reset_that_is_to_stop_the_target_leaves_it_stopped():
+    target = StoppedTarget()
+    connected_to(target).reset(halt=True)
+    assert target.resumed == 0
+
+
+def test_a_reset_pin_that_is_not_wired_is_said_and_the_target_not_started():
+    """Started, it would run on from the end of the flash routine."""
+    target = StoppedTarget(resets=False)
+    with pytest.raises(BackendError, match="wired to its reset pin"):
+        connected_to(target).reset(kind="pin")
+    assert target.resumed == 0
+
+
+def test_a_core_that_cannot_be_reset_alone_has_it_done_for_it():
+    from pyocd.core.target import Target
+
+    without, having = StoppedTarget(), StoppedTarget(vectreset=True)
+    connected_to(without).reset(kind="core")
+    connected_to(having).reset(kind="core")
+    assert without.asked == [Target.ResetType.EMULATED]
+    assert having.asked == [Target.ResetType.CORE]

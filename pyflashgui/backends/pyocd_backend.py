@@ -398,6 +398,9 @@ class PyocdConnection(Connection):
             raise BackendError(f"There is no way of resetting called {kind!r}.")
         # None is pyOCD's own choice: the session's, or the target's.
         reset_type = getattr(Target.ResetType, _RESET_TYPES[kind]) if _RESET_TYPES[kind] else None
+        if kind == RESET_CORE and self._has_no_core_reset():
+            reset_type = Target.ResetType.EMULATED
+        before = self._stopped_at()
         try:
             if halt:
                 target.reset_and_halt(reset_type)
@@ -406,13 +409,67 @@ class PyocdConnection(Connection):
         except Exception as exc:
             raise _said("Resetting the target", exc) from exc
         if self._answers():
+            if kind == RESET_PIN and before is not None and self._stopped_at() == before:
+                raise BackendError(
+                    "The target was not reset: it is still stopped where it was. Is the probe "
+                    "wired to its reset pin? Some, the Raspberry Pi Debug Probe among them, "
+                    "are not."
+                )
+            if not halt:
+                self._let_run()
             return None
         self._reattach(halt)
+        if not halt:
+            self._let_run()
         left = "stopped" if halt else "running"
         return (
             "The reset took the debug connection with it: connected again, leaving the "
             f"target {left}."
         )
+
+    def _has_no_core_reset(self) -> bool:
+        """Whether pyOCD's reset of the core alone would do nothing here.
+
+        It asks for VECTRESET, which only a v7-M core has: pyOCD 0.46 asks an
+        RP2350 for it all the same, and nothing happens. A pack may have a way
+        of its own, which is then what is used.
+        """
+        from pyocd.core.target import Target
+
+        core = getattr(self._target(), "selected_core", None)
+        if core is None:
+            return False
+        return (
+            Target.ResetType.VECTRESET not in core.supported_reset_types
+            and not core.has_debug_sequence("ResetProcessor", pname=core.node_name)
+        )
+
+    def _stopped_at(self) -> int | None:
+        """Where the processor is stopped, or None if it is running or will not say."""
+        from pyocd.core.target import Target
+
+        try:
+            target = self._target()
+            if target.get_state() != Target.State.HALTED:
+                return None
+            return int(target.read_core_register("pc"))
+        except Exception:
+            return None
+
+    def _let_run(self) -> None:
+        """Start the processor, if a reset has left it stopped.
+
+        Reported on an RP2350: stopped when it was reset, as programming
+        leaves it, it was stopped after the reset as well, whichever way it
+        was done, and its firmware ran only once it was disconnected.
+        pyOCD's reset does not start it.
+        """
+        if self._stopped_at() is None:
+            return
+        try:
+            self._target().resume()
+        except Exception as exc:
+            raise _said("Starting the target after its reset", exc) from exc
 
     def _answers(self) -> bool:
         """Whether the target can still be reached, by reading which processor it is.
