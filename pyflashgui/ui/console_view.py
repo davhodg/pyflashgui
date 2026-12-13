@@ -23,10 +23,11 @@ import io
 import sys
 import traceback
 from contextlib import redirect_stderr, redirect_stdout
+from math import ceil
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QKeyEvent, QTextCursor, QTextOption
+from PySide6.QtGui import QFontMetricsF, QKeyEvent, QTextCursor, QTextOption
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -168,10 +169,18 @@ class _Typed(QPlainTextEdit):
         row = laid_out.lineForTextPosition(cursor.positionInBlock())
         return (row.lineNumber() if row.isValid() else 0), max(laid_out.lineCount(), 1)
 
+    def _row_height(self) -> float:
+        """How tall a row is drawn: not a whole number on a scaled display, where
+        the part left out would add up to a row by the tenth."""
+        block = self.document().begin()
+        self.document().documentLayout().blockBoundingRect(block)
+        drawn = block.layout().lineAt(0).height() if block.layout().lineCount() else 0.0
+        return max(drawn, QFontMetricsF(self.font()).lineSpacing())
+
     def _height_of(self, rows: int) -> int:
         margins = self.contentsMargins()
         frame = 2 * int(self.document().documentMargin()) + margins.top() + margins.bottom()
-        return self.fontMetrics().lineSpacing() * rows + frame
+        return ceil(self._row_height() * rows) + frame
 
     def sizeHint(self) -> QSize:
         return QSize(super().sizeHint().width(), self._height_of(min(self._rows(), TALLEST)))
@@ -190,6 +199,12 @@ class _Typed(QPlainTextEdit):
         self.updateGeometry()
         short = self.height() < self._height_of(self._rows())
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded if short else Qt.ScrollBarAlwaysOff)
+        # Scrolled along while it was shorter, it stays scrolled once it has grown,
+        # with its first rows out of sight and nothing below the last.
+        rows = self._rows()
+        shown = max(int((self.height() - self._height_of(0)) / self._row_height()), 1)
+        bar = self.verticalScrollBar()
+        bar.setValue(min(bar.value(), max(rows - shown, 0)))
         self.ensureCursorVisible()
 
     def _new_line(self) -> None:
@@ -277,8 +292,14 @@ class ConsoleView(QWidget):
         row.addWidget(self.stop_button, 0, Qt.AlignVCenter)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
-        layout.addWidget(self.output)
+        layout.addWidget(self.output, 1)
         layout.addLayout(row)
+        # What is typed has the rows it needs first, and the output the rest, with
+        # two rows kept for it: asking for the usual height of a text box, it left
+        # what is typed at one row in all but a tall pane.
+        self.output.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Ignored)
+        frame = 2 * int(self.output.document().documentMargin()) + 2 * self.output.frameWidth()
+        self.output.setMinimumHeight(2 * self.output.fontMetrics().lineSpacing() + frame)
 
         self.write(BANNER.format(version=sys.version.split()[0]) + "\n")
         self._enable()

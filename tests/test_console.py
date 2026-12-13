@@ -320,6 +320,7 @@ def test_a_line_too_long_for_the_box_is_folded_and_all_of_it_is_shown(window, co
     rows = box._rows()
     assert rows > 1 and box.text() == line, "folded on screen only"
     assert box.height() >= one + (min(rows, 10) - 1) * box.fontMetrics().lineSpacing()
+    assert rows > 10 or box.verticalScrollBar().value() == 0, "its first row is in sight"
     assert not box.horizontalScrollBar().isVisible()
     assert box.verticalScrollBar().isVisible() == (rows > 10)
 
@@ -351,4 +352,27 @@ def test_a_short_pane_is_not_pushed_taller_by_what_is_typed(window):
         assert box.verticalScrollBar().isVisible()
         at = box.cursorRect()
         assert 0 <= at.top() and at.bottom() <= box.viewport().height() + 4, "the cursor shows"
+    console.close()
+
+
+def test_a_line_of_two_rows_has_both_of_them_in_a_short_pane(window):
+    """Reported: pasted into a short pane, it was left at one row."""
+    console = ConsoleView({}, window.flash, window.ctx)
+    console.show()
+    box = console.input
+    for height in (110, 140, 200, 300):
+        console.resize(700, height)
+        box.setText("")
+        QCoreApplication.processEvents()
+        letters = 3 * box.viewport().width() // (2 * box.fontMetrics().horizontalAdvance("n"))
+        box.insertPlainText("n" * letters)
+        for _ in range(5):
+            QCoreApplication.processEvents()
+        assert box._rows() == 2
+        assert box.height() == box._height_of(2), height
+        assert box.verticalScrollBar().value() == 0, "its first row is in sight"
+        assert box.cursorRect().top() >= box.fontMetrics().lineSpacing()
+        spare = console.height() - box.height() - console.output.height()
+        assert spare < 2 * box.fontMetrics().lineSpacing(), "the output has the rest"
+        assert not box.verticalScrollBar().isVisible()
     console.close()
