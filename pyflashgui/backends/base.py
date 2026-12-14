@@ -144,6 +144,13 @@ class Connection(ABC):
     def regions(self) -> list[Region]:
         """The target's memory, as it turned out to be once connected."""
 
+    def answers(self) -> bool:
+        """Whether the target can still be reached, asked after something failed.
+
+        True where nothing is held open that could have been lost.
+        """
+        return True
+
     @abstractmethod
     def erase_chip(self) -> None:
         """Erase all of the target's flash."""

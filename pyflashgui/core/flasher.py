@@ -14,6 +14,7 @@ connection of its own, so two panes cannot be talking to the same probe.
 
 from __future__ import annotations
 
+import contextlib
 import sys
 import threading
 import time
@@ -142,6 +143,13 @@ def start_hid_here(platform: str | None = None) -> bool:
     return True
 
 
+#: Added to what failed when it turns out that the target cannot be reached.
+LOST = (
+    "The target no longer answers, so it has been disconnected: check its power, the probe "
+    "and the cables, and connect again."
+)
+
+
 class Flasher(QObject):
     #: The probes plugged in, as a list of ProbeInfo, after ``refresh_probes``.
     probes_changed = Signal(list)
@@ -225,31 +233,39 @@ class Flasher(QObject):
             self._cancel.clear()
             self._last_progress = -1.0
         asked, started = f"{datetime.now():%H:%M:%S}", time.monotonic()
+        connection = None if quiet else self.connection
 
         def remember(outcome: str, said: str = "") -> None:
             took = time.monotonic() - started
             self.history.append(Operation(asked, name, outcome, took, said))
 
-        def job() -> tuple[Any, str | None, bool]:
+        def job() -> tuple[Any, str | None, bool, bool]:
             # A backend's own error is a sentence already and is passed on as
             # one. Anything else was not expected, and says what kind it was.
             try:
-                return work(), None, False
+                return work(), None, False, False
             except CancelledError as exc:
-                return None, str(exc), True
+                return None, str(exc), True, False
             except BackendError as exc:
-                return None, str(exc), False
+                # Asked here, on the worker: it waits for an answer.
+                lost = connection is not None and not connection.answers()
+                return None, str(exc), False, lost
 
         def deliver(result, error: str | None) -> None:
-            cancelled = False
+            cancelled = lost = False
             if error is None:
-                result, error, cancelled = result
+                result, error, cancelled, lost = result
             if not quiet:
                 self.doing = ""
                 self._set_busy(False)
             if error is not None:
+                lost = lost and self.connection is connection
+                if lost:
+                    error = f"{error.rstrip('.')}. {LOST}"
                 remember("cancelled" if cancelled else "failed", error)
                 (self.events.warning if cancelled else self.events.error)(error)
+                if lost:
+                    self._drop()
                 if not quiet:
                     self.finished.emit(name, False)
                 return
@@ -393,6 +409,24 @@ class Flasher(QObject):
             lambda _r: self.events.information(f"Disconnected from {target}."),
             quiet=True,
         )
+
+    def _drop(self) -> None:
+        """Let go of a connection whose target or probe has gone.
+
+        Reported: with the probe unplugged, a read failed and pyflashgui
+        went on saying connected. That letting go of it fails as well is
+        no news, and is not said.
+        """
+        connection, self.connection = self.connection, None
+        if connection is None:
+            return
+
+        def close() -> None:
+            with contextlib.suppress(BackendError):
+                connection.close()
+
+        self.connection_changed.emit(False)
+        self._run("Disconnecting", close, lambda _r: None, quiet=True)
 
     def _connection(self, name: str) -> Connection | None:
         if self.connection is None:

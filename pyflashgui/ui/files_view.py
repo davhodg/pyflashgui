@@ -753,6 +753,7 @@ class FilesView(QWidget):
             if enabled != entry.enabled:
                 entry.enabled = enabled
                 self._save()
+                self._enable()  # Program wants something ticked
                 self.changed.emit()
         elif item.column() == ADDRESS:
             address = parse_address(item.text())

@@ -8,7 +8,7 @@ import pytest
 from PySide6.QtCore import QCoreApplication
 
 from pyflashgui import backends
-from pyflashgui.backends.base import ERASE_CHIP, ERASE_NONE, VERIFY_CHUNK
+from pyflashgui.backends.base import ERASE_CHIP, ERASE_NONE, VERIFY_CHUNK, BackendError
 from pyflashgui.core.events import ERROR, GOOD, WARNING, EventLog
 from pyflashgui.core.flasher import Flasher, size_text, verification_text
 from pyflashgui.core.images import BINARY, Image, Segment
@@ -376,3 +376,30 @@ def test_a_hidapi_that_will_not_start_costs_only_the_start(monkeypatch):
 
     monkeypatch.setitem(sys.modules, "hid", types.SimpleNamespace(enumerate=broken))
     assert not flasher_module.start_hid_here("darwin")
+
+
+@pytest.mark.parametrize("answers", [False, True])
+def test_a_target_that_has_gone_is_disconnected_when_something_fails(
+    connected, said, monkeypatch, answers
+):
+    connection = connected.connection
+
+    def gone(*_args, **_kwargs):
+        raise BackendError("Reading failed: No ACK")
+
+    def close():
+        raise BackendError("Disconnecting failed: the probe did not answer.")
+
+    changed = []
+    connected.connection_changed.connect(changed.append)
+    monkeypatch.setattr(connection, "read_range", gone)
+    monkeypatch.setattr(connection, "answers", lambda: answers)
+    if not answers:
+        monkeypatch.setattr(connection, "close", close)
+    connected.read_memory(0x0800_0000, 16)
+    assert finish(connected) == [("Reading", False)]
+    assert connected.connected is answers
+    assert changed == ([] if answers else [False])
+    (error,) = said.at(ERROR)
+    assert error.startswith("Reading failed: No ACK")
+    assert ("connect again" in error) is not answers

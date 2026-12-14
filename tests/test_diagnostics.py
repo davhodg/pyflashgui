@@ -203,3 +203,17 @@ def test_report_a_bug_opens_the_bug_form(app, window, monkeypatch):
     template = BUG_REPORT_PAGE.rsplit("template=", 1)[1]
     assert (Path(__file__).parent.parent / ".github" / "ISSUE_TEMPLATE" / template).is_file()
     dialog.close()
+
+
+def test_an_error_that_stops_at_its_colon_is_kept_and_not_shown():
+    shown = []
+
+    class Events:
+        def error(self, text):
+            shown.append(text)
+
+    handler = LibraryLog(Events())
+    for text in ("Error during board uninit:", "Error during board uninit: no answer"):
+        handler.emit(logging.LogRecord("pyocd", logging.ERROR, "", 0, text, (), None))
+    assert shown == ["pyOCD: Error during board uninit: no answer"]
+    assert len(handler.lines()) == 2

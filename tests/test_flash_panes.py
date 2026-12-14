@@ -829,3 +829,15 @@ def test_what_is_wrong_is_never_cut_off_in_a_short_window(window, tmp_path):
         QCoreApplication.processEvents()
         for label in files.map_view.problem_labels:
             assert label.height() >= label.heightForWidth(label.width()), height
+
+
+def test_program_follows_the_ticks_at_once(window, tmp_path):
+    """Reported: with nothing ticked and then one, it stayed grey until a row was selected."""
+    files = window.files_view
+    connect(window)
+    files.add_files([hex_file(tmp_path, "app.hex", FLASH_AT, bytes(16))])
+    assert files.program_button.isEnabled()
+    files.table.item(0, FILE).setCheckState(Qt.Unchecked)
+    assert not files.program_button.isEnabled()
+    files.table.item(0, FILE).setCheckState(Qt.Checked)
+    assert files.program_button.isEnabled()

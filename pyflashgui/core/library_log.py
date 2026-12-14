@@ -68,7 +68,9 @@ class LibraryLog(logging.Handler):
             self.recent.append(
                 (f"{datetime.now():%H:%M:%S}", record.levelname.lower(), library, text)
             )
-            if record.levelno >= logging.ERROR:
+            # One that stops at its colon had nothing to add: what went wrong is
+            # said by whatever was being done, and the line is kept for the report.
+            if record.levelno >= logging.ERROR and not text.endswith(":"):
                 self.events.error(f"{library}: {text}")
         except Exception:
             # Nothing a library says may stop it doing what it was doing, and

@@ -485,6 +485,9 @@ class PyocdConnection(Connection):
                 if core is main:
                     raise _said("Starting the target after its reset", exc) from exc
 
+    def answers(self) -> bool:
+        return self._session is not None and self._answers()
+
     def _answers(self) -> bool:
         """Whether the target can still be reached, by reading which processor it is.
 

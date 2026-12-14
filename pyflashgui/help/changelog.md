@@ -30,6 +30,12 @@ since the last version, and comes out in the next one.
 - Restarting the processor only, through pyOCD, is refused where the processor has no such reset,
   as most but the Cortex-M3, M4 and M7 have not. It did nothing there, and was said to have been
   done.
+- A target or a probe that has gone is disconnected, and said to have been, when something fails
+  because of it. pyflashgui went on showing it as connected.
+- **Program and verify** is available as soon as a file is ticked, and not once nothing is. It
+  followed the ticks only when a row was selected.
+- An error of pyOCD's that says nothing after its colon is left out of the Event Log, and is
+  still in *Help > Diagnostics*.
 - A line too long for the box in the Python Console is folded, and the box grows to show it
   as far as the pane has room. It brought up scrollbars, which covered the line.
 - A reset by the reset pin that does not reach a stopped target, the probe not being wired to
