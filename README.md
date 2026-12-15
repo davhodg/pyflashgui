@@ -31,7 +31,6 @@ There are three options:
 
 1. **With pip** -- from [PyPI](https://pypi.org/project/pyflashgui/), into whichever Python environment you choose. Python 3.12 or newer is needed.
 
-   **Python 3.15 on Windows is not supported yet:** libraries pyOCD needs there have not been released for 3.15. Use 3.14, 3.13 or 3.12 until they have.
 
    To install it:
 
@@ -59,11 +58,11 @@ There are three options:
 
    It asks first who it is for: **everybody who uses the computer**, which needs administrator rights, or **only you**, which does not.
 
-3. **From a Git clone** -- clone the repository, then double-click `pyflashgui.cmd` (Windows) or run `./pyflashgui.sh` (Linux). This is the way to have the latest changes before they are released, or to contribute. Python 3.12 or newer is needed: on Windows 3.14, 3.13 or 3.12, as below.
+3. **From a Git clone** -- clone the repository, then double-click `pyflashgui.cmd` (Windows) or run `./pyflashgui.sh` (Linux). This is the way to have the latest changes before they are released, or to contribute. Python 3.12 or newer is needed.
 
    The first run sets itself up: it creates a *virtual environment* -- a folder called `.venv` holding its own copy of Python and only the libraries pyflashgui needs, so nothing else on the machine is touched -- and downloads a couple of hundred megabytes into it. That takes a few minutes once; every later start is immediate, and deleting `.venv` undoes the whole thing. If `uv` is installed it is used instead of pip, which makes rebuilding that folder a matter of seconds.
 
-   **On Windows** the launcher makes `.venv` from Python 3.14, 3.13 or 3.12 when the `py` launcher has one of them, newest first, even if a newer Python is the one on the PATH: those are the versions every library pyflashgui runs on has a ready-made download for. 3.15 is not one of them yet; if it is the only Python installed, `py install 3.14` adds one the launcher will choose.
+   **On Windows** the launcher makes `.venv` from Python 3.15, 3.14, 3.13 or 3.12 when the `py` launcher has one of them, newest first, even if a newer Python is the one on the PATH: those are the versions every library pyflashgui runs on has a ready-made download for. If only a newer one is installed, `py install 3.15` adds one the launcher will choose.
 
    **If the Python `.venv` was made with is uninstalled** -- or replaced by a newer version -- the launcher says so, and offers to delete `.venv` and set it up again with the Python installed now. Workspaces and settings are not in `.venv`, and are kept.
 
@@ -101,7 +100,7 @@ Without it pyflashgui stops as it starts, naming the package that is missing.
 
 | System | Python |
 |---|---|
-| Windows 10 or 11, x86-64 | 3.12 to 3.14 (3.15 not yet: see above) |
+| Windows 10 or 11, x86-64 | 3.12 to 3.15 |
 | Windows 10 or 11, x86-64, with the [installer](https://github.com/davhodg/pyflashgui/releases/latest) | its own Python 3.14: nothing else to install |
 | Linux, x86-64 | 3.12 to 3.15 |
 | Linux, ARM64 (glibc 2.39 or later: Ubuntu 24.04, Debian 13, Raspberry Pi OS trixie) | 3.14 |

@@ -68,7 +68,7 @@ rem Without py, or with none of these, it is whatever python is on the PATH.
 set "PYEXE="
 set "PY="
 where py >nul 2>&1 && set PY=1
-if defined PY for %%V in (3.14 3.13 3.12) do if not defined PYEXE for /f "delims=" %%P in ('py -%%V -c "import sys; print(sys.executable)" 2^>nul') do set "PYEXE=%%P"
+if defined PY for %%V in (3.15 3.14 3.13 3.12) do if not defined PYEXE for /f "delims=" %%P in ('py -%%V -c "import sys; print(sys.executable)" 2^>nul') do set "PYEXE=%%P"
 if not defined PYEXE (
     python --version >nul 2>&1
     if errorlevel 1 goto :nopython

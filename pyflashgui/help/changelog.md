@@ -9,6 +9,11 @@ since the last version, and comes out in the next one.
 
 ## [Unreleased]
 
+### Added
+
+- **Python 3.15 on Windows.** hidapi, which pyOCD needs there, has a ready-made download for it
+  from 0.16.0, so nothing has to be built. The launcher in a Git clone chooses it first.
+
 ### Changed
 
 - **Adding a raw binary asks where it starts.** It went on the list as *Cannot be read*, with
