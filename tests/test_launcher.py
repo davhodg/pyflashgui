@@ -245,10 +245,11 @@ def test_uv_makes_the_venv_from_the_python_that_was_checked(name):
 
 
 def test_the_windows_launcher_prefers_a_python_every_library_has_a_download_for():
-    """hidapi, which pyOCD needs on Windows, had no 3.15 download, so a .venv
-    made from 3.15 failed to build it on any computer without a C compiler."""
+    """Before hidapi 0.16.0, which pyOCD needs on Windows, had a 3.15 download,
+    a .venv made from 3.15 failed to build it on any computer without a C
+    compiler. A Python newer than these is the same until its libraries have."""
     text = (PROJECT / "pyflashgui.cmd").read_text(encoding="utf-8")
-    assert "for %%V in (3.14 3.13 3.12)" in text
+    assert "for %%V in (3.15 3.14 3.13 3.12)" in text
     assert "py -%%V" in text and '"%PYEXE%" -m venv .venv' in text
     assert "python -m venv" not in text, "never the python on the PATH by name"
 
