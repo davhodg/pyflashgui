@@ -172,6 +172,7 @@ class PackManager(QObject):
         else:
             message = f"Removed {pack}."
             self.events.information(message)
+            self.events.announce(message)
             self.progress.emit(message)
             self.changed.emit()
         self.refresh()

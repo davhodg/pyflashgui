@@ -31,6 +31,11 @@ class Worker(QThread):
         self._delivering = True
 
     def submit(self, fn: Callable[[], Any], callback: Callback) -> None:
+        # Once stopped, it stays so. A window closed as soon as it was made still
+        # asks for its probes on the next turn of the loop, which started the
+        # thread again with nothing left to stop it.
+        if not self._delivering:
+            return
         # Started on first use: a QThread that is running when Qt destroys it
         # aborts the process, so an owner that is created and dropped without
         # ever asking for anything must not leave a thread behind.

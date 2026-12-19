@@ -4,11 +4,22 @@
 
 ## Event Log
 
-Everything pyflashgui has to say arrives in the **Event Log**, with warnings and errors in their own colours. A warning or an error opens the pane if it has been closed; an ordinary note does not. Right-click in it for *Save all...*, which writes it to a text file, and *Clear all*, which empties it. An error pyOCD or pylink reports for itself is put here too, named after the library; their other lines are kept for *Help > Diagnostics*. *Tools > Settings > Time on Event Log lines* puts the time of day each line was written in front of it, to the second -- *14:03:27 Connected ...* -- from the next line on, and it is kept when the log is copied. It is off to begin with, and kept with this computer rather than the workspace, like the theme.
+Everything pyflashgui has to say arrives in the **Event Log**, with warnings and errors in their own colours. A warning's line begins *Warning:* and an error's *Error:*, so that what a line is does not depend on its colour. A warning or an error opens the pane if it has been closed; an ordinary note does not. Right-click in it for *Save all...*, which writes it to a text file, and *Clear all*, which empties it. An error pyOCD or pylink reports for itself is put here too, named after the library; their other lines are kept for *Help > Diagnostics*. *Tools > Settings > Time on Event Log lines* puts the time of day each line was written in front of it, to the second -- *14:03:27 Connected ...* -- from the next line on, and it is kept when the log is copied. It is off to begin with, and kept with this computer rather than the workspace, like the theme.
 
 ## Panes
 
 Each pane can be dragged to another edge of the window, floated, or closed, and **View** brings one back. *View > Reset layout* puts every pane back where it starts and the window back to the size it opens at.
+
+## From the keyboard
+
+Tab goes through the controls of the window, and Shift+Tab goes back. In a table or a list the arrow keys move about, and Tab leaves it. In the Python Console's box Tab indents what is typed, and leaves the box when it is empty; Shift+Tab always leaves it.
+
+| Keys | |
+|---|---|
+| Ctrl+F1 | The tooltip of whatever has the focus, in any window or an open menu. Pressed again, it goes away |
+| Ctrl+Shift+F1 | The greyed controls nearest to it, and why each is greyed |
+
+Both are also in the *Help* menu. [What is aimed for and what is known](https://github.com/davhodg/pyflashgui/blob/master/ACCESSIBILITY.md) is on the accessibility page.
 
 ## Theme
 

@@ -141,7 +141,6 @@ class _Typed(QPlainTextEdit):
         self.setWordWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)
-        self.setTabChangesFocus(False)
         self.textChanged.connect(self._fit)
         self._fit()
 
@@ -196,6 +195,9 @@ class _Typed(QPlainTextEdit):
 
     def _fit(self) -> None:
         """Ask for the height of what is typed, and scroll only if it is not given."""
+        # Tab indents what is typed, and moves on where there is nothing to
+        # indent: without that the keyboard could come in here and never leave.
+        self.setTabChangesFocus(self.document().isEmpty())
         self.updateGeometry()
         short = self.height() < self._height_of(self._rows())
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded if short else Qt.ScrollBarAlwaysOff)
@@ -230,6 +232,9 @@ class _Typed(QPlainTextEdit):
             return
         if event.key() == Qt.Key_Tab:
             self.insertPlainText(INDENT)
+            return
+        if event.key() == Qt.Key_Backtab:
+            self.parentWidget().focusPreviousChild()
             return
         cursor = self.textCursor()
         # Within what is typed, Up and Down move between its rows; only from

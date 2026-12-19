@@ -290,7 +290,9 @@ class Confirmations:
             again = QCheckBox(REMEMBER_LABEL)
             again.setToolTip(REMEMBER_TIP)
             box.setCheckBox(again)
-        if icons.on_buttons(box).exec() != QMessageBox.Yes:
+        answer = icons.on_buttons(box).exec()
+        box.deleteLater()  # its parent would keep it until the window went
+        if answer != QMessageBox.Yes:
             return False
         self._agreed.add(key)
         if again is not None and again.isChecked():

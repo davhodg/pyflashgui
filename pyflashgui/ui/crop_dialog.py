@@ -14,7 +14,6 @@ from __future__ import annotations
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
-    QDialog,
     QDialogButtonBox,
     QFormLayout,
     QLabel,
@@ -26,6 +25,7 @@ from PySide6.QtWidgets import (
 
 from pyflashgui.core.flasher import size_text
 from pyflashgui.ui import fonts, icons
+from pyflashgui.ui.dialog import Dialog
 from pyflashgui.ui.read_dialog import parse_number
 
 ERASED_TIP = (
@@ -41,7 +41,7 @@ def without_erased(data: bytes, erased: int) -> bytes:
     return data.rstrip(bytes([erased]))
 
 
-class CropDialog(QDialog):
+class CropDialog(Dialog):
     def __init__(
         self,
         address: int,

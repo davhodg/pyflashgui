@@ -403,3 +403,13 @@ def test_a_target_that_has_gone_is_disconnected_when_something_fails(
     (error,) = said.at(ERROR)
     assert error.startswith("Reading failed: No ACK")
     assert ("connect again" in error) is not answers
+
+
+def test_a_stopped_worker_stays_stopped(app):
+    """Started again after its window had closed, nothing would be left to stop it."""
+    from pyflashgui.core.worker import Worker
+
+    worker = Worker()
+    worker.stop()
+    worker.submit(lambda: 1, lambda *_: None)
+    assert not worker.isRunning()

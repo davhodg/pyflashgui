@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QMenu, QWidget
 
-from pyflashgui.ui import folders, icons, messages
+from pyflashgui.ui import explain, folders, icons, messages
 
 if TYPE_CHECKING:
     from pyflashgui.core.context import Context
@@ -69,8 +69,8 @@ class ScriptsMenu(QObject):
         super().__init__(window)
         self.window = window
         self.ctx = ctx
-        self.recent_menu = QMenu("Recent scripts")
-        self.recent_menu.setToolTipsVisible(True)
+        self.recent_menu = QMenu("Recent scripts", window)  # goes with the window
+        explain.in_menu(self.recent_menu)
         self.recent_menu.aboutToShow.connect(self._build_recent)
 
     def install(self, file_menu: QMenu) -> None:

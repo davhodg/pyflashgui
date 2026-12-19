@@ -34,13 +34,23 @@ from pyflashgui.backends import jlink_backend
 from pyflashgui.backends.base import TargetInfo
 from pyflashgui.core import shortcut, timing, workspaces
 from pyflashgui.core.context import Context
-from pyflashgui.core.events import PROBLEMS, EventLog, with_time
+from pyflashgui.core.events import ERROR, GOOD, PROBLEMS, EventLog, with_level, with_time
 from pyflashgui.core.excepthook import ExceptionLogger
 from pyflashgui.core.flasher import Flasher, size_text
 from pyflashgui.core.library_log import LibraryLog
 from pyflashgui.core.memory_map import FLASH, RAM, Region
 from pyflashgui.core.pack_manager import PackManager
-from pyflashgui.ui import clear_menu, event_colours, folders, icons, messages, theme
+from pyflashgui.ui import (
+    announce,
+    clear_menu,
+    event_colours,
+    explain,
+    folders,
+    icons,
+    messages,
+    text_colours,
+    theme,
+)
 from pyflashgui.ui.confirm import Confirmations, Remembered
 from pyflashgui.ui.console_view import ConsoleView
 from pyflashgui.ui.diagnostics import RECENT_PROBLEMS
@@ -150,6 +160,8 @@ class MainWindow(QMainWindow):
         self._closing = False
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
+        self.log.setAccessibleName(LOG_NAME)
+        text_colours.follow_lines(self.log)
         # Everything is kept, however long the session: the line that matters
         # is often the first of a thousand, and a log that drops its oldest
         # lines drops exactly that one. Clear all, on the right-click, empties it.
@@ -163,6 +175,9 @@ class MainWindow(QMainWindow):
         #: The last warnings and errors, for Help > Diagnostics: (time, level, text).
         self.recent_problems: deque[tuple[str, str, str]] = deque(maxlen=RECENT_PROBLEMS)
         self._surfacing = False
+        #: Has a screen reader say problems, good news and the end of a job.
+        self.announcer = announce.Announcer(self)
+        self.events.announced.connect(self.announcer.say)
         self.events.posted.connect(self._on_event)
         #: What pyOCD and pylink say for themselves: kept for Help >
         #: Diagnostics, and their errors put in the Event Log.
@@ -250,7 +265,7 @@ class MainWindow(QMainWindow):
 
         # --- menus & layout persistence --------------------------------------
         file_menu = self.menuBar().addMenu("&File")
-        file_menu.setToolTipsVisible(True)
+        explain.in_menu(file_menu)
         #: Run script... and the last few run, in the Python Console.
         self.scripts_menu = ScriptsMenu(self, self.ctx)
         self.scripts_menu.install(file_menu)
@@ -295,7 +310,7 @@ class MainWindow(QMainWindow):
         )
 
         tools_menu = self.menuBar().addMenu("&Tools")
-        tools_menu.setToolTipsVisible(True)
+        explain.in_menu(tools_menu)
         self.packs_action = icons.beside(
             tools_menu.addAction("pyOCD device packs...", self._manage_packs), icons.MANAGE
         )
@@ -310,7 +325,7 @@ class MainWindow(QMainWindow):
         # they are used, and a menu called Settings would look like the place
         # for all of them.
         self.settings_menu = icons.beside(QMenu("Settings", tools_menu), icons.SETTINGS)
-        self.settings_menu.setToolTipsVisible(True)
+        explain.in_menu(self.settings_menu)
         tools_menu.addMenu(self.settings_menu)
         self.theme_menu = theme.menu(self)
         self.settings_menu.addMenu(self.theme_menu)
@@ -358,7 +373,7 @@ class MainWindow(QMainWindow):
         # Together, because "put something back the way it was" is one thing
         # to go looking for.
         self.reset_menu = icons.beside(tools_menu.addMenu("Reset"), icons.RESET)
-        self.reset_menu.setToolTipsVisible(True)
+        explain.in_menu(self.reset_menu)
         self.reset_menu.addAction(self.reset_layout_action)
         forget = self.reset_menu.addAction("Forget remembered folders", self._forget_folders)
         forget.setToolTip(
@@ -1058,7 +1073,9 @@ class MainWindow(QMainWindow):
             shape.setForeground(colour)
         if event_colours.bold_for(level):
             shape.setFontWeight(QFont.Bold)
-        line = with_time(message, datetime.now()) if self._log_times else message
+        line = with_level(message, level)
+        if self._log_times:
+            line = with_time(line, datetime.now())
         cursor.insertText(line, shape)
         # Painted again as a whole. Written through a cursor, a line could be
         # drawn before its colour was laid out, and stayed in the plain text
@@ -1066,6 +1083,8 @@ class MainWindow(QMainWindow):
         self.log.viewport().update()
         if at_end:
             bar.setValue(bar.maximum())
+        if level in PROBLEMS or level == GOOD:
+            self.announcer.say(with_level(message, level), urgent=level == ERROR)
         if level in PROBLEMS:
             self.recent_problems.append((f"{datetime.now():%H:%M:%S}", level, message))
             self._surface_log()

@@ -406,7 +406,7 @@ class Flasher(QObject):
         self._run(
             "Disconnecting",
             connection.close,
-            lambda _r: self.events.information(f"Disconnected from {target}."),
+            lambda _r: self._say_done(f"Disconnected from {target}."),
             quiet=True,
         )
 
@@ -632,7 +632,7 @@ class Flasher(QObject):
             connection.write(address, data)
 
         def done(_result) -> None:
-            self.events.information(f"Wrote {size_text(len(data))} at 0x{address:08X} of {target}.")
+            self._say_done(f"Wrote {size_text(len(data))} at 0x{address:08X} of {target}.")
 
         return self._run("Writing", work, done)
 
@@ -654,8 +654,14 @@ class Flasher(QObject):
             lambda note: self._reset_done(said, note),
         )
 
-    def _reset_done(self, said: str, note: str | None) -> None:
+    def _say_done(self, said: str) -> None:
+        """The end of something asked for that is no more than information: in
+        the Event Log, and said by a screen reader, which good news is already."""
         self.events.information(said)
+        self.events.announce(said)
+
+    def _reset_done(self, said: str, note: str | None) -> None:
+        self._say_done(said)
         if note:
             self.events.information(note)
 

@@ -23,13 +23,14 @@ from pathlib import Path
 
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices, QGuiApplication
-from PySide6.QtWidgets import QDialog, QDialogButtonBox, QPlainTextEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QDialogButtonBox, QPlainTextEdit, QVBoxLayout, QWidget
 
 from pyflashgui.backends import jlink_backend, pyocd_packs
 from pyflashgui.core.flasher import size_text
 from pyflashgui.core.memory_map import FLASH
 from pyflashgui.core.updates import BUG_REPORT_PAGE
 from pyflashgui.ui import folders, fonts, icons
+from pyflashgui.ui.dialog import Dialog
 from pyflashgui.ui.memory_view import ERASED_KEY
 
 #: How many warnings and errors the window keeps for the report.
@@ -207,7 +208,7 @@ def sections(window) -> list[str]:
 
 
 # --- the window ---------------------------------------------------------------------------
-class DiagnosticsDialog(QDialog):
+class DiagnosticsDialog(Dialog):
     """The report, to read, refresh, copy or save. One, brought forward when asked again."""
 
     def __init__(self, parent: QWidget, make: Callable[[], str], ctx) -> None:

@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 from PySide6.QtWidgets import (
-    QDialog,
     QDialogButtonBox,
     QFormLayout,
     QLabel,
@@ -15,10 +14,11 @@ from PySide6.QtWidgets import (
 )
 
 from pyflashgui.ui import fonts, icons
+from pyflashgui.ui.dialog import Dialog
 from pyflashgui.ui.read_dialog import parse_number
 
 
-class AddressDialog(QDialog):
+class AddressDialog(Dialog):
     def __init__(self, name: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Start address")

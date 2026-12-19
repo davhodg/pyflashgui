@@ -338,6 +338,7 @@ class MemoryView(QWidget):
         self.table.verticalHeader().setDefaultSectionSize(fonts.text_height() + 6)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setAccessibleName("The bytes of a file or a read")
+        self.table.setTabKeyNavigation(False)  # Tab leaves it; the arrows move in it
         header = self.table.horizontalHeader()
         # Sized once from a full row, not from the contents: asking a
         # million rows how wide they are is asking a million rows.
@@ -359,13 +360,16 @@ class MemoryView(QWidget):
         self.goto.setFont(fonts.mono())
         self.goto.setAccessibleName("Go to address")
         self.goto.setToolTip(GOTO_TIP)
-        self.goto.setMaximumWidth(fonts.width_for(self.goto, "00000000") + 24)
+        # As wide as an address, and never less: at large text the row squeezed
+        # the two boxes until nothing typed in them could be read.
+        self.goto.setFixedWidth(fonts.width_for(self.goto, "00000000") + 24)
         self.goto.returnPressed.connect(self.go_to)
         self.find_as = QComboBox()
         self.find_as.addItems([AS_BYTES, AS_TEXT])
         self.find_as.setAccessibleName("Find bytes or text")
         self.find = QLineEdit()
         self.find.setAccessibleName("Find")
+        self.find.setMinimumWidth(fonts.width_for(self.find, "00000000") + 24)
         self.find.setToolTip(FIND_TIP)
         self.find.returnPressed.connect(self.find_next)
         self.previous_button = icons.beside(QPushButton("Previous"), icons.UP)

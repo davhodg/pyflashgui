@@ -266,6 +266,7 @@ class FilesView(QWidget):
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setAccessibleName("Open files and reads")
+        self.table.setTabKeyNavigation(False)  # Tab leaves it; the arrows move in it
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(FILE, QHeaderView.Stretch)
         for column in (FORMAT, ADDRESS, END, SIZE):

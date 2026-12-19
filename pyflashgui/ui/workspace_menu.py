@@ -20,7 +20,6 @@ from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QDialog,
     QDialogButtonBox,
     QHBoxLayout,
     QInputDialog,
@@ -35,7 +34,8 @@ from PySide6.QtWidgets import (
 
 from pyflashgui.core import workspaces
 from pyflashgui.core.context import Context
-from pyflashgui.ui import icons, messages
+from pyflashgui.ui import explain, icons, messages
+from pyflashgui.ui.dialog import Dialog
 
 NEW_TIP = (
     "Start a workspace with nothing in it: the panes as they first open, no\n"
@@ -78,8 +78,8 @@ class WorkspaceMenu(QObject):
         super().__init__(window)
         self.window = window
         self.ctx = ctx
-        self.menu = QMenu("Workspace")
-        self.menu.setToolTipsVisible(True)
+        self.menu = QMenu("Workspace", window)  # goes with the window
+        explain.in_menu(self.menu)
         self._build()
 
     def _build(self) -> None:
@@ -93,7 +93,7 @@ class WorkspaceMenu(QObject):
         self.save_as_action.setToolTip(SAVE_AS_TIP)
 
         switch = icons.beside(self.menu.addMenu("Switch to"), icons.SWITCH)
-        switch.setToolTipsVisible(True)
+        explain.in_menu(switch)
         switch.setToolTip(SWITCH_TIP)
         for name in workspaces.names():
             action = switch.addAction(name, lambda n=name: self._switch(n))
@@ -159,7 +159,7 @@ class WorkspaceMenu(QObject):
         self._build()
 
 
-class ManageWorkspaces(QDialog):
+class ManageWorkspaces(Dialog):
     """Rename and delete. Switching is in the menu, where it is one click."""
 
     def __init__(self, parent: QMainWindow | None, current: str) -> None:
@@ -170,6 +170,7 @@ class ManageWorkspaces(QDialog):
 
         self.list = QListWidget()
         self.list.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.list.setAccessibleName("Workspaces")
         self.list.currentRowChanged.connect(lambda _row: self._update_buttons())
 
         self.rename = icons.beside(QPushButton("Rename..."), icons.RENAME)
@@ -186,12 +187,12 @@ class ManageWorkspaces(QDialog):
         closer.rejected.connect(self.reject)
 
         layout = QVBoxLayout(self)
-        layout.addWidget(
-            QLabel(
-                "The workspace in use cannot be renamed away from under the "
-                "window or deleted; switch to another one first."
-            )
+        note = QLabel(
+            "The workspace in use cannot be renamed away from under the "
+            "window or deleted; switch to another one first."
         )
+        note.setWordWrap(True)
+        layout.addWidget(note)
         layout.addWidget(self.list)
         layout.addLayout(buttons)
         layout.addWidget(closer)

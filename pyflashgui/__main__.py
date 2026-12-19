@@ -213,9 +213,11 @@ def main() -> int:
     app.setOrganizationName(APP_NAME)  # QSettings uses these two for the registry/ini path
     set_icon(app)
     # Before anything is drawn, so the first window is already in the colours chosen.
-    from pyflashgui.ui import theme
+    from pyflashgui.ui import explain, focus_ring, theme
 
     theme.apply(theme.chosen())
+    explain.follow(app)
+    focus_ring.follow(app)
     timing.mark("Qt started")
     # From here on, which package each imported second belongs to. Installed
     # after Qt because Qt is already in by now, and its cost is its own line.

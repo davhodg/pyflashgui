@@ -41,9 +41,12 @@ def _button(text: str, tip: str, checkable: bool = False) -> QToolButton:
     button.setAutoRaise(True)  # flat until the mouse is over it
     # The word beside the icon, never the icon alone, and no taller than the word.
     button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-    size = min(16, fonts.text_height())
+    size = fonts.text_height()
     button.setIconSize(QSize(size, size))
-    button.setFocusPolicy(Qt.NoFocus)
+    # Reached with Tab, and Space or Enter presses it, but a click does not
+    # take the focus from whatever in the pane had it. NoFocus left the two
+    # out of reach of anybody not using a mouse.
+    button.setFocusPolicy(Qt.TabFocus)
     return button
 
 

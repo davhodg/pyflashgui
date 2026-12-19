@@ -15,7 +15,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QGridLayout,
@@ -33,7 +32,7 @@ from pyflashgui.core.events import ERROR
 from pyflashgui.core.flasher import size_text
 from pyflashgui.core.images import Image
 from pyflashgui.core.memory_map import Layout, Region, lay_out
-from pyflashgui.ui import event_colours, fonts
+from pyflashgui.ui import fonts, text_colours
 
 HEADINGS = ("Name", "From", "To", "Size", "Region")
 
@@ -133,6 +132,7 @@ class MapView(QWidget):
         self.pieces.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.pieces.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.pieces.setAccessibleName("Where each piece of each file lands")
+        self.pieces.setTabKeyNavigation(False)  # Tab leaves it; the arrows move in it
         header = self.pieces.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeToContents)
         header.setStretchLastSection(True)
@@ -192,7 +192,6 @@ class MapView(QWidget):
         for label in self.problem_labels:
             _discard(self.problems, label)
         self.problem_labels = []
-        dark = event_colours.dark_behind(self.palette())
         # Errors first: they are what stops Program, and a warning above
         # them would be read as the thing to put right.
         ordered = sorted(made.problems, key=lambda p: p.level != ERROR)
@@ -207,10 +206,7 @@ class MapView(QWidget):
             label.setWordWrap(True)
             label.setTextFormat(Qt.PlainText)
             label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-            if (colour := event_colours.colour_for(level, dark)) is not None:
-                palette = label.palette()
-                palette.setColor(QPalette.WindowText, colour)
-                label.setPalette(palette)
+            text_colours.write(label, level)
             self.problems.addWidget(label)
             self.problem_labels.append(label)
 

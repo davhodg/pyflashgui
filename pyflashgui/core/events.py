@@ -45,6 +45,25 @@ LEVELS = (INFORMATION, GOOD, WARNING, ERROR)
 PROBLEMS = (WARNING, ERROR)
 
 
+#: The word a problem's line begins with in the Event Log. The pane colours
+#: the line as well, but a colour is no use to somebody who cannot tell red
+#: from amber, or who is having the log read aloud, or who has copied it
+#: into a report: the word is what says it in all three.
+PREFIXES = {WARNING: "Warning", ERROR: "Error"}
+
+
+def with_level(message: str, level: str) -> str:
+    """The message as the log shows it: a problem's begins with what it is.
+
+    Not said twice. Plenty of messages were written to begin "Error ..." or
+    "Warning: ..." by whoever raised them, a device's own text among them.
+    """
+    word = PREFIXES.get(level)
+    if word is None or message.lstrip().lower().startswith(word.lower()):
+        return message
+    return f"{word}: {message}"
+
+
 def with_time(line: str, at: datetime) -> str:
     """A line with the time of day it was written in front, to the second.
 
@@ -59,6 +78,8 @@ class EventLog(QObject):
     """The one way in. What listens is somebody else's business."""
 
     posted = Signal(str, str)  # message, level
+    #: For a screen reader to say, and not for the log. See ``announce``.
+    announced = Signal(str)
 
     def post(self, message: str, level: str = INFORMATION) -> None:
         # Emitted rather than called: messages arrive from worker threads --
@@ -81,3 +102,11 @@ class EventLog(QObject):
     def good(self, message: str) -> None:
         """Something that was wrong is right again."""
         self.post(message, GOOD)
+
+    def announce(self, message: str) -> None:
+        """Have a screen reader say that something somebody started has ended.
+
+        Warnings, errors and good news are said as they are posted; this is
+        for what is not one of those, or is shown somewhere else than the log.
+        """
+        self.announced.emit(str(message))

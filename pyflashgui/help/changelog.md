@@ -14,8 +14,18 @@ since the last version, and comes out in the next one.
 - **Python 3.15 on Windows.** hidapi, which pyOCD needs there, has a ready-made download for it
   from 0.16.0, so nothing has to be built. The launcher in a Git clone chooses it first.
 
+- **Ctrl+F1** shows the tooltip of whatever has the keyboard focus, in any window and in an open
+  menu; **Ctrl+Shift+F1** explains the greyed controls near it. Both are in the *Help* menu.
+- A screen reader says warnings, errors and the end of what was asked for, and every control has
+  a name it can say.
+- A line is drawn round the list, text or tabs with the focus once the keyboard is used.
+
 ### Changed
 
+- A warning's line in the Event Log begins *Warning:* and an error's *Error:*, as well as being
+  coloured.
+- Tick boxes, the tick in them and the icons on buttons grow with the system's text size, and
+  dialogs open tall enough for it.
 - **Adding a raw binary asks where it starts.** It went on the list as *Cannot be read*, with
   only a tooltip to say that it wanted an address. Cancelled, it is on the list as *Needs an
   address*, and is asked about again when it is shown, compared, programmed or verified. Once it
@@ -27,6 +37,10 @@ since the last version, and comes out in the next one.
 
 ### Fixed
 
+- *Pin* and *Detach* on a floating pane, and the arrow at the end of the toolbar, are reached with
+  Tab, and Tab leaves the tables and the Python Console's empty box, where it went round and
+  round. Shift+Tab leaves the box when it is not empty.
+- Coloured text already on screen keeps to a shade that can be read when the theme is changed.
 - The memory map counted addresses that two files both write to once for each file, so that a
   region could be said to be more than full.
 - **Reset starts every core of the target through pyOCD**, where it was stopped beforehand, as

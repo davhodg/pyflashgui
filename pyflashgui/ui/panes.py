@@ -647,6 +647,7 @@ class Panes(QObject):
         scroll.setWidget(widget)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.NoFrame)
+        scroll.setFocusPolicy(Qt.NoFocus)  # Tab goes to what is in it, and scrolls to that
 
         # The buttons live at the top of the pane's own content rather than in
         # a title bar: giving a dock a custom title bar makes Qt float it

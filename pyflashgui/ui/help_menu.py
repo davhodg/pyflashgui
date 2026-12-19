@@ -19,7 +19,6 @@ from typing import NamedTuple
 from PySide6.QtCore import QObject, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QImage, QTextDocument
 from PySide6.QtWidgets import (
-    QDialog,
     QDialogButtonBox,
     QLabel,
     QMainWindow,
@@ -48,8 +47,9 @@ from pyflashgui.core.updates import is_newer as version_is_newer
 from pyflashgui.core.worker import Worker
 from pyflashgui.help import manual_text
 from pyflashgui.ui import diagnostics as diagnostics_report
-from pyflashgui.ui import fonts, icons, messages, theme
+from pyflashgui.ui import explain, fonts, icons, messages, theme
 from pyflashgui.ui.diagnostics import DiagnosticsDialog
+from pyflashgui.ui.dialog import Dialog
 
 
 class LicenceFile(NamedTuple):
@@ -179,7 +179,7 @@ class _ManualView(QTextBrowser):
         return super().loadResource(kind, url)
 
 
-class ManualDialog(QDialog):
+class ManualDialog(Dialog):
     """The shipped manual, rendered, a page at a time.
 
     Qt reads Markdown itself, so these are the same files the repository serves
@@ -215,6 +215,7 @@ class ManualDialog(QDialog):
         self._page = page
 
         self.view = _ManualView(self)
+        self.view.setAccessibleName("Help page")
         self.view.setOpenLinks(False)  # every link is ours to resolve first
         self.view.anchorClicked.connect(self._follow)
 
@@ -274,7 +275,7 @@ class ManualDialog(QDialog):
             QDesktopServices.openUrl(url)
 
 
-class LicenceDialog(QDialog):
+class LicenceDialog(Dialog):
     def __init__(self, parent: QMainWindow) -> None:
         super().__init__(parent)
         self.setWindowTitle(f"{APP_NAME} licences")
@@ -283,6 +284,7 @@ class LicenceDialog(QDialog):
         for entry in LICENCE_FILES:
             view = QPlainTextEdit(licence_text(entry))
             view.setReadOnly(True)
+            view.setAccessibleName(entry.title)
             view.setFont(fonts.mono())
             view.setLineWrapMode(QPlainTextEdit.NoWrap)
             tabs.addTab(view, entry.title)
@@ -294,7 +296,7 @@ class LicenceDialog(QDialog):
         layout.addWidget(buttons)
 
 
-class AboutDialog(QDialog):
+class AboutDialog(Dialog):
     """Version and environment, selectable so it can be pasted into a report."""
 
     def __init__(self, parent: QMainWindow) -> None:
@@ -306,6 +308,7 @@ class AboutDialog(QDialog):
         heading.setTextFormat(Qt.RichText)
         details = QPlainTextEdit(environment_report())
         details.setReadOnly(True)
+        details.setAccessibleName("Version and environment")
         details.setFont(fonts.mono())
         # One report line to one line on screen: wrapped, a path ran on under
         # the column of names and the table stopped reading as one. Wide
@@ -322,12 +325,13 @@ class AboutDialog(QDialog):
         screen = (parent.screen() if parent is not None else None) or self.screen()
         widest = int(screen.availableGeometry().width() * 0.8)
         details.setMinimumWidth(min(max(wanted, metrics.horizontalAdvance("M" * 60)), widest))
-        # Tall enough for the whole report, so nothing has to be scrolled to,
-        # and for the scroll bar under it when the width ran out.
+        # Tall enough for the whole report where the screen is, so nothing has
+        # to be scrolled to, and for the scroll bar under it when the width ran out.
         height = metrics.lineSpacing() * len(text) + frame + 8
         if wanted > widest:
             height += details.horizontalScrollBar().sizeHint().height()
-        details.setMinimumHeight(height)
+        tallest = int(screen.availableGeometry().height() * 0.6)
+        details.setMinimumHeight(min(height, tallest))
         link = QLabel(
             f'<p>Apache License 2.0 &middot; <a href="{PROJECT_PAGE}">{PROJECT_PAGE}</a></p>'
         )
@@ -434,8 +438,17 @@ class HelpMenu(QObject):
         self.diagnostics: DiagnosticsDialog | None = None
 
         menu = window.menuBar().addMenu("&Help")
+        explain.in_menu(menu)
         icons.beside(menu.addAction("Documentation", self._open_docs), icons.HELP)
         icons.beside(menu.addAction("Diagnostics...", self._show_diagnostics), icons.DIAGNOSTICS)
+        # The keys are written, not set: every window has the shortcut itself,
+        # and two of the same in one window cancel each other out.
+        said = menu.addAction(f"{explain.TEXT}\t{explain.KEYS}", explain.explain)
+        said.setToolTip(explain.TIP)
+        greyed = menu.addAction(
+            f"{explain.GREYED_TEXT}\t{explain.GREYED_KEYS}", explain.explain_greyed
+        )
+        greyed.setToolTip(explain.GREYED_TIP)
         menu.addSeparator()
         self.check_action = icons.beside(
             menu.addAction("Check for updates...", self._check_for_updates), icons.UPDATES

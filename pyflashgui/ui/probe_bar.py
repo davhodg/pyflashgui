@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QToolBar,
+    QToolButton,
 )
 
 from pyflashgui import backends
@@ -178,6 +179,14 @@ class ProbeBar(QToolBar):
         self._interface_action = self.addWidget(self.interface)
         self._stop_action = self.addWidget(self.stop)
         self.addWidget(self.button)
+
+        # The arrow that opens what does not fit, which at large text is
+        # Connect and what is before it. Qt leaves it to the mouse, and unnamed.
+        more = self.findChild(QToolButton, "qt_toolbar_ext_button")
+        if more is not None:
+            more.setFocusPolicy(Qt.TabFocus)
+            more.setAccessibleName("More of the probe bar")
+            more.setToolTip("Show the controls there is no room for, Connect among them.")
 
         self._restore()
         self.backend.currentIndexChanged.connect(self._on_backend)

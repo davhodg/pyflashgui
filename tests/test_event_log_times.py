@@ -29,7 +29,7 @@ def line_of(window, said: str) -> str:
 def test_lines_carry_no_time_unless_chosen(window, app):
     window.events.warning("plain")
     app.processEvents()
-    assert line_of(window, "plain") == "plain"
+    assert line_of(window, "plain") == "Warning: plain"
     assert not window.log_times_action.isChecked()
     assert not re.search(r"^\d\d:\d\d:\d\d ", window.log.toPlainText(), re.M), "on no line"
 
@@ -47,10 +47,10 @@ def test_a_chosen_time_is_the_time_of_day_to_the_second_and_kept_when_copied(
     window.events.warning("the probe did not answer")
     app.processEvents()
     said = line_of(window, "the probe did not answer")
-    assert said == "14:03:27 the probe did not answer", "to the second"
+    assert said == "14:03:27 Warning: the probe did not answer", "to the second"
     window.log.selectAll()
     window.log.copy()
-    assert "14:03:27 the probe did not answer" in app.clipboard().text()
+    assert "14:03:27 Warning: the probe did not answer" in app.clipboard().text()
 
 
 def test_the_choice_is_kept_for_the_next_window(app, tmp_path, monkeypatch):

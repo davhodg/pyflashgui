@@ -14,7 +14,6 @@ from collections.abc import Sequence
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QDialog,
     QDialogButtonBox,
     QFormLayout,
     QLabel,
@@ -29,6 +28,7 @@ from PySide6.QtWidgets import (
 from pyflashgui.core.flasher import size_text
 from pyflashgui.core.memory_map import FLASH, Region
 from pyflashgui.ui import fonts, icons
+from pyflashgui.ui.dialog import Dialog
 from pyflashgui.ui.read_dialog import parse_number
 
 SECTORS = (
@@ -37,7 +37,7 @@ SECTORS = (
 )
 
 
-class EraseDialog(QDialog):
+class EraseDialog(Dialog):
     def __init__(self, regions: Sequence[Region], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Erase flash")

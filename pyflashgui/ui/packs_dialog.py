@@ -26,7 +26,6 @@ from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
-    QDialog,
     QDialogButtonBox,
     QFileDialog,
     QHBoxLayout,
@@ -45,6 +44,7 @@ from pyflashgui.backends.pyocd_packs import Device, Pack
 from pyflashgui.core.context import Context
 from pyflashgui.core.pack_manager import PackManager
 from pyflashgui.ui import folders, icons, messages
+from pyflashgui.ui.dialog import Dialog
 
 INTRODUCTION = (
     "pyOCD knows some devices by itself. The rest are described by CMSIS-Packs, which the "
@@ -104,7 +104,7 @@ def fetched_text(when: datetime | None) -> str:
     return f"The list of devices was fetched on {when:%d %B %Y}."
 
 
-class PacksDialog(QDialog):
+class PacksDialog(Dialog):
     #: A device was chosen as the target: its name as pyOCD has it.
     chosen = Signal(str)
 
