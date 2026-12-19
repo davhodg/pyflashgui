@@ -22,7 +22,7 @@ from bisect import bisect_right
 from collections.abc import Callable, Sequence
 from datetime import datetime
 
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, Signal
+from PySide6.QtCore import QAbstractTableModel, QItemSelectionModel, QModelIndex, Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -553,8 +553,13 @@ class MemoryView(QWidget):
     def _show_offset(self, offset: int) -> None:
         """Bring the row this byte is on into view, and select it."""
         row = self.model.row_of(offset)
-        self.table.selectRow(row)
-        self.table.scrollTo(self.model.index(row, 0), QAbstractItemView.PositionAtCenter)
+        index = self.model.index(row, 0)
+        # Not selectRow, which asks the keyboard: with Shift held, as it is for
+        # Shift+F3, it selects every row from the last one to this.
+        self.table.selectionModel().setCurrentIndex(
+            index, QItemSelectionModel.ClearAndSelect | QItemSelectionModel.Rows
+        )
+        self.table.scrollTo(index, QAbstractItemView.PositionAtCenter)
 
     def go_to(self) -> None:
         """Go to the address typed, if it is one that is shown."""

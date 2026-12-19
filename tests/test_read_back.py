@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QItemSelectionModel, QSettings, Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
 from pyflashgui import backends
@@ -996,3 +997,15 @@ def test_a_right_click_on_a_memory_tab_reaches_its_menu(window, monkeypatch):
         bar, QContextMenuEvent(QContextMenuEvent.Mouse, centre, bar.mapToGlobal(centre))
     )
     assert opened and opened[0] in window._memory_panes()
+
+
+@pytest.mark.parametrize("held", [Qt.ShiftModifier, Qt.ControlModifier])
+def test_only_what_was_found_is_selected_whatever_key_is_held(memory, held):
+    """Shift+F3 finds the one before, and Shift held while a row is selected adds to the rows."""
+    memory.find.setText("DE AD BE EF")
+    memory.find_next()
+    memory.find_next()
+    QTest.keyPress(memory.find, Qt.Key_F20, held)
+    memory.find_previous()
+    QTest.keyRelease(memory.find, Qt.Key_F20)
+    assert len(memory.table.selectionModel().selectedRows()) == 1

@@ -14,15 +14,23 @@ morning.
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+import re
+
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QCompleter,
+    QHBoxLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
+    QStyle,
+    QStyleOptionComboBox,
+    QStylePainter,
     QToolBar,
     QToolButton,
+    QWidget,
 )
 
 from pyflashgui import backends
@@ -59,7 +67,10 @@ BACKEND_TIP = (
     "Simulated is a probe and a target that exist only in memory, for\n"
     "trying things with no hardware."
 )
-PROBE_TIP = "The debug probe to connect through. Refresh looks for them again."
+PROBE_TIP = (
+    "The debug probe to connect through. Opening the list looks again for\n"
+    "the ones plugged in, which can take a second or two."
+)
 TARGET_TIP = (
     "The device on the end of the probe. Type part of its name to find it.\n"
     "The memory map is checked against it before it is connected to.\n"
@@ -89,7 +100,65 @@ STOP_TIP = (
 )
 
 
-class ProbeBox(QComboBox):
+def _between(box: QComboBox, least: int, most: int) -> None:
+    """Let a box be this many wide letters across, by how much room there is."""
+    box.setMinimumWidth(fonts.width_for(box, "M" * least))
+    box.setMaximumWidth(fonts.width_for(box, "M" * most))
+    box.setSizePolicy(QSizePolicy.Expanding, box.sizePolicy().verticalPolicy())
+
+
+class ListBox(QComboBox):
+    """A box whose list is as wide as what is in it, however narrow the box."""
+
+    def showPopup(self) -> None:
+        self.view().setMinimumWidth(self.view().sizeHintForColumn(0) + fonts.BOX_PADDING)
+        super().showPopup()
+
+
+class SpeedBox(ListBox):
+    """The speed box: closed, the default is only the speed it comes to.
+
+    The list says which one is the default. ``currentText``, which is what a
+    screen reader says, does too.
+    """
+
+    def short(self, text: str) -> str:
+        said = re.fullmatch(r"Default \((.+)\)", text)
+        return said[1][0].upper() + said[1][1:] if said else text
+
+    def _wide(self, texts: list[str]) -> int:
+        return max((self.fontMetrics().horizontalAdvance(text) for text in texts), default=0)
+
+    def sizeHint(self) -> QSize:
+        texts = [self.itemText(i) for i in range(self.count())]
+        hint = super().sizeHint()
+        hint.setWidth(hint.width() - self._wide(texts) + self._wide([self.short(t) for t in texts]))
+        return hint
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+    def paintEvent(self, _event) -> None:
+        option = QStyleOptionComboBox()
+        self.initStyleOption(option)
+        option.currentText = self.short(option.currentText)
+        painter = QStylePainter(self)
+        painter.drawComplexControl(QStyle.CC_ComboBox, option)
+        painter.drawControl(QStyle.CE_ComboBoxLabel, option)
+
+
+def _together(label: str, box: QWidget) -> QWidget:
+    """A label and its box as one, so that neither is in sight without the other."""
+    both = QWidget()
+    row = QHBoxLayout(both)
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(0)
+    row.addWidget(QLabel(f" {label}: "))
+    row.addWidget(box)
+    return both
+
+
+class ProbeBox(ListBox):
     """The probe box, which says when it is about to open."""
 
     opening = Signal()
@@ -97,6 +166,19 @@ class ProbeBox(QComboBox):
     def showPopup(self) -> None:
         self.opening.emit()
         super().showPopup()
+
+    def is_open(self) -> bool:
+        return self.view().isVisible()
+
+    def fit(self) -> None:
+        """Open again, if it is open, at the height its list has now come to."""
+        if not self.is_open():
+            return
+        at = self.view().currentIndex().row()
+        super().hidePopup()
+        super().showPopup()
+        if 0 <= at < self.count():
+            self.view().setCurrentIndex(self.model().index(at, self.modelColumn()))
 
 
 class ProbeBar(QToolBar):
@@ -121,22 +203,16 @@ class ProbeBar(QToolBar):
         self.probe = ProbeBox()
         self.probe.setToolTip(PROBE_TIP)
         self.probe.setAccessibleName("Probe")
-        self.probe.setMinimumWidth(fonts.width_for(self.probe, "M" * 22))
-        self.refresh = icons.beside(QPushButton("Find probes"), icons.SEARCH)
-        self.refresh.setToolTip(
-            "Look again for the probes that are plugged in: for one plugged in\n"
-            "since pyflashgui started. Opening the list looks again by itself\n"
-            "when no probe was found."
-        )
+        _between(self.probe, 12, 22)
 
         # Editable: there are hundreds of targets, and typing three letters
         # of one is quicker than scrolling to it.
-        self.target = QComboBox()
+        self.target = ListBox()
         self.target.setEditable(True)
         self.target.setInsertPolicy(QComboBox.NoInsert)
         self.target.setToolTip(TARGET_TIP)
         self.target.setAccessibleName("Target")
-        self.target.setMinimumWidth(fonts.width_for(self.target, "M" * 16))
+        _between(self.target, 8, 12)
         completer = self.target.completer() or QCompleter(self.target.model(), self.target)
         # Anywhere in the name: a part is as often known by the end of its
         # number as by the start.
@@ -145,7 +221,7 @@ class ProbeBar(QToolBar):
         completer.setCompletionMode(QCompleter.PopupCompletion)
         self.target.setCompleter(completer)
 
-        self.frequency = QComboBox()
+        self.frequency = SpeedBox()
         self.frequency.setToolTip(FREQUENCY_TIP)
         self.frequency.setAccessibleName("Speed")
         for label, hertz in FREQUENCIES:
@@ -164,34 +240,33 @@ class ProbeBar(QToolBar):
         self.stop = QCheckBox("Stop when connecting")
         self.stop.setToolTip(STOP_TIP)
 
+        # Connect straight after what it cannot do without: what there is no room
+        # for goes behind an arrow, from the end, and the rest is seldom changed.
         for label, widget in (
             ("Using", self.backend),
             ("Probe", self.probe),
-            (None, self.refresh),
             ("Target", self.target),
-            ("Speed", self.frequency),
+            (None, self.button),
         ):
             if label is not None:
                 self.addWidget(QLabel(f" {label}: "))
             self.addWidget(widget)
         # Kept as actions, which is what a toolbar can show and hide.
-        self._interface_label = self.addWidget(QLabel(" Interface: "))
-        self._interface_action = self.addWidget(self.interface)
         self._stop_action = self.addWidget(self.stop)
-        self.addWidget(self.button)
+        self.addWidget(_together("Speed", self.frequency))
+        self._interface_action = self.addWidget(_together("Interface", self.interface))
 
-        # The arrow that opens what does not fit, which at large text is
-        # Connect and what is before it. Qt leaves it to the mouse, and unnamed.
+        # The arrow that opens what does not fit. Qt leaves it to the mouse, and
+        # unnamed.
         more = self.findChild(QToolButton, "qt_toolbar_ext_button")
         if more is not None:
             more.setFocusPolicy(Qt.TabFocus)
             more.setAccessibleName("More of the probe bar")
-            more.setToolTip("Show the controls there is no room for, Connect among them.")
+            more.setToolTip("Show the controls there is no room for.")
 
         self._restore()
         self.backend.currentIndexChanged.connect(self._on_backend)
         self.probe.currentIndexChanged.connect(self._on_probe)
-        self.refresh.clicked.connect(self.flasher.refresh_probes)
         self.probe.opening.connect(self._on_probe_list_opening)
         self.target.currentTextChanged.connect(self._on_target)
         self.frequency.currentIndexChanged.connect(self._on_frequency)
@@ -268,8 +343,8 @@ class ProbeBar(QToolBar):
         saved = str(self.ctx.settings.get(INTERFACE_KEY, ""))
         self.interface.setCurrentIndex(max(self.interface.findText(saved), 0))
         self._loading = False
-        for action in (self._interface_label, self._interface_action):
-            action.setVisible(bool(offered))
+        self._interface_action.setVisible(bool(offered))
+        self.frequency.updateGeometry()  # for the default's new length
         self._stop_action.setVisible(backend.can_attach)
 
     # --- filling the boxes -----------------------------------------------------------
@@ -284,19 +359,25 @@ class ProbeBar(QToolBar):
         # The one used last time if it is here, and the first otherwise.
         self.probe.setCurrentIndex(max(self.probe.findData(wanted), 0))
         self._loading = False
+        self.probe.fit()
         self._enable()
 
     def _on_looking(self, looking: bool) -> None:
         """Say that probes are being looked for: through pyOCD it takes a
         second or two, and a list that changes with no warning looks broken."""
         self._looking = looking
-        self.refresh.setText("Looking..." if looking else "Find probes")
-        # An empty list says so; one with probes in keeps them to choose from.
-        if looking and not self.chosen_probe():
+        if looking and self.probe.findText(LOOKING) < 0:
             self._loading = True
-            self.probe.clear()
+            # One with probes in keeps them to choose from, and says so under them.
+            if not self.chosen_probe():
+                self.probe.clear()
             self.probe.addItem(LOOKING, "")
+            if self.probe.count() > 1:
+                self.probe.model().item(self.probe.count() - 1).setEnabled(False)
             self._loading = False
+        elif not looking and (at := self.probe.findText(LOOKING)) > 0:
+            self.probe.removeItem(at)  # it never began, so no answer took it away
+            self.probe.fit()
         self._enable()
 
     def _show_targets(self, targets: list[TargetInfo]) -> None:
@@ -335,10 +416,8 @@ class ProbeBar(QToolBar):
         self.flasher.set_backend(name)
 
     def _on_probe_list_opening(self) -> None:
-        """Look again when there was nothing to choose. Not otherwise: the answer
-        takes a moment, and a list that changes under the mouse is worse than
-        one a button brings up to date."""
-        if not self.chosen_probe() and not self.flasher.busy:
+        """Look again for what is plugged in, unless that is already being done."""
+        if not self._looking and not self.flasher.busy:
             self.flasher.refresh_probes()
 
     def _on_probe(self, _index: int) -> None:
@@ -408,13 +487,11 @@ class ProbeBar(QToolBar):
         for widget in (
             self.backend,
             self.probe,
-            self.refresh,
             self.target,
             self.frequency,
             self.interface,
             self.stop,
         ):
             widget.setEnabled(not connected and not busy)
-        self.refresh.setEnabled(self.refresh.isEnabled() and not self._looking)
         can_connect = bool(self.chosen_probe() and self.chosen_target())
         self.button.setEnabled(not busy and (connected or can_connect))

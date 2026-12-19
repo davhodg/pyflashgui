@@ -652,17 +652,68 @@ def test_another_backend_does_not_keep_the_last_ones_target(window):
     idle(window)
 
 
-def test_find_probes_looks_again_and_an_empty_list_does_when_opened(window, monkeypatch):
+def test_opening_the_list_of_probes_looks_again(window, monkeypatch):
     bar = window.probe_bar
-    assert bar.refresh.text() == "Find probes"
     asked = []
     monkeypatch.setattr(window.flasher, "refresh_probes", lambda: asked.append(True))
     bar.probe.opening.emit()
-    assert asked == [], "a list with probes in it is not looked at again on opening"
+    assert asked == [True]
     bar._show_probes([])
     assert bar.probe.currentText() == probe_bar.NO_PROBES
     bar.probe.opening.emit()
-    assert asked == [True]
+    assert asked == [True, True]
+    bar._on_looking(True)
+    bar.probe.opening.emit()
+    assert asked == [True, True], "it is already being done"
+
+
+def test_a_probe_plugged_in_since_appears_in_the_open_list(window, monkeypatch):
+    from pyflashgui.backends.base import ProbeInfo
+
+    bar = window.probe_bar
+    window.show()
+    first = window.flasher.backend.probes()
+    second = ProbeInfo("second", "Another probe")
+    monkeypatch.setattr(window.flasher.backend, "probes", lambda: [*first, second])
+    bar.probe.showPopup()
+    assert bar.probe.count() == len(first) + 1
+    looking = bar.probe.model().item(len(first))
+    assert looking.text() == probe_bar.LOOKING and not looking.isEnabled()
+    assert bar.chosen_probe() == PROBE and bar.button.isEnabled() == bool(bar.chosen_target())
+    wait_for(lambda: bar.probe.findData("second") >= 0)
+    assert bar.probe.is_open() and bar.probe.findText(probe_bar.LOOKING) < 0
+    assert bar.chosen_probe() == PROBE, "and the one chosen stays chosen"
+    bar.probe.hidePopup()
+
+
+@pytest.mark.parametrize("times", [1, 1.75, 2])
+def test_connect_stays_in_sight_where_there_is_not_room_for_everything(app, window, times):
+    """Reported with large text in a window 1280 wide. The sizes are by the
+    letter, as the font the tests have is wider than the one on a screen."""
+    before = app.font()
+    font = app.font()
+    font.setPointSizeF(before.pointSizeF() * times)
+    try:
+        app.setFont(font)
+        bar = type(window.probe_bar)(window.flasher, window.ctx)
+        bar.resize(bar.sizeHint().width() - 10, bar.sizeHint().height())
+        bar.show()
+        app.processEvents()
+        assert not bar.frequency.isVisible(), "so there is not"
+        assert bar.button.isVisible() and bar.button.geometry().right() < bar.width()
+    finally:
+        app.setFont(before)
+
+
+def test_the_speed_box_is_no_wider_than_the_speed(app):
+    box = probe_bar.SpeedBox()
+    box.addItems(["Default (1 MHz)", "10 MHz"])
+    assert box.short("Default (1 MHz)") == "1 MHz" and box.short("Default (auto)") == "Auto"
+    assert box.short("Default") == "Default" and box.short("10 MHz") == "10 MHz"
+    plain = probe_bar.ListBox()
+    plain.addItems(["1 MHz", "10 MHz"])
+    assert box.sizeHint().width() <= plain.sizeHint().width() + 2
+    assert box.currentText() == "Default (1 MHz)", "what a screen reader says"
 
 
 def test_looking_for_probes_is_shown_while_it_goes_on(window, monkeypatch):
@@ -672,11 +723,9 @@ def test_looking_for_probes_is_shown_while_it_goes_on(window, monkeypatch):
     seen = []
     window.flasher.looking_for_probes.connect(seen.append)
     bar._show_probes([])
-    bar.refresh.click()
-    assert bar.refresh.text() == "Looking..." and not bar.refresh.isEnabled()
+    bar.probe.opening.emit()
     assert bar.probe.currentText() == probe_bar.LOOKING, "an empty list says what is happening"
     wait_for(lambda: seen == [True, False])
-    assert bar.refresh.text() == "Find probes" and bar.refresh.isEnabled()
     assert bar.chosen_probe() == PROBE
 
     # Failing ends the looking as well, and says why.
@@ -686,9 +735,9 @@ def test_looking_for_probes_is_shown_while_it_goes_on(window, monkeypatch):
         raise BackendError("The USB driver is not answering.")
 
     monkeypatch.setattr(backend, "probes", fails)
-    bar.refresh.click()
+    bar.probe.opening.emit()
     wait_for(lambda: seen[-1] is False and len(seen) == 4)
-    assert bar.refresh.isEnabled() and bar.probe.currentText() == probe_bar.NO_PROBES
+    assert bar.probe.currentText() == probe_bar.NO_PROBES
     assert said(window, WARNING)[-1] == "The USB driver is not answering."
 
 

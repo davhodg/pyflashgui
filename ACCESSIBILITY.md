@@ -17,18 +17,11 @@ is aimed for, not a claim of conformance to a standard.
   read in the light, dark and high contrast themes.
 - **The Event Log.** A problem is named in words: its line begins *Warning:* or *Error:*.
 
-## Where it stands
+## Known limitations
 
-Automated tests check the names of controls, the Tab order, the contrast of coloured text, and
-that panes and dialogs fit at 200 % text.
-
-**Not yet tried by a person:** any screen reader, the whole program by keyboard alone, a high
-contrast theme, 200 % text or scaling on a real screen, and any of this on Linux or macOS.
-
-Known limitations:
-
-- With large text or a narrow window, *Connect* and what is before it can be behind the arrow at
-  the end of the toolbar. Tab reaches the arrow, and Space opens it.
+- With large text or a narrow window, what follows *Connect* can be behind the arrow at the end of
+  the toolbar, and at 200 % text in a window under 1280 pixels wide, *Connect* too. Tab
+  reaches the arrow, and Space opens it.
 - The icons in menus do not grow with the text.
 - At 150 % text and above, the highlight on a selected cell with both a tick box and text covers
   the edge of the box.

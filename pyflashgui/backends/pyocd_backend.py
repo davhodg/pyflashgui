@@ -146,7 +146,7 @@ def _let_go(session) -> Exception | None:
 
     Closing a session lets go of the target, then of the probe. With the
     board's power turned off, letting go of the target raises, and the probe
-    is still open: a J-Link still open is listed by Find probes, and every
+    is still open: a J-Link still open is listed when probes are looked for, and every
     connect says "No emulator with serial number". So the probe is closed
     here as well. Returns what went wrong, if anything did.
     """

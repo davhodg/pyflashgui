@@ -26,6 +26,11 @@ since the last version, and comes out in the next one.
   coloured.
 - Tick boxes, the tick in them and the icons on buttons grow with the system's text size, and
   dialogs open tall enough for it.
+- **Connect** comes straight after the target in the toolbar, with *Stop when connecting* beside it,
+  and the boxes before it narrow when room is short, so that it stays in sight at large text.
+- The speed box shows only the speed, and its list says which is the default.
+- **Opening the list of probes always looks again** for what is plugged in, and says so in the list
+  while it does. *Find probes*, which did the same, has gone.
 - **Adding a raw binary asks where it starts.** It went on the list as *Cannot be read*, with
   only a tooltip to say that it wanted an address. Cancelled, it is on the list as *Needs an
   address*, and is asked about again when it is shown, compared, programmed or verified. Once it
@@ -41,6 +46,7 @@ since the last version, and comes out in the next one.
   Tab, and Tab leaves the tables and the Python Console's empty box, where it went round and
   round. Shift+Tab leaves the box when it is not empty.
 - Coloured text already on screen keeps to a shade that can be read when the theme is changed.
+- **Shift+F3** in a Memory pane selects only what it found, where it selected every row between.
 - The memory map counted addresses that two files both write to once for each file, so that a
   region could be said to be more than full.
 - **Reset starts every core of the target through pyOCD**, where it was stopped beforehand, as
