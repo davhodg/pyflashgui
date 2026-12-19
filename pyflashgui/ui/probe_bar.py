@@ -203,7 +203,7 @@ class ProbeBar(QToolBar):
         self.probe = ProbeBox()
         self.probe.setToolTip(PROBE_TIP)
         self.probe.setAccessibleName("Probe")
-        _between(self.probe, 12, 22)
+        _between(self.probe, 8, 22)
 
         # Editable: there are hundreds of targets, and typing three letters
         # of one is quicker than scrolling to it.
@@ -212,7 +212,7 @@ class ProbeBar(QToolBar):
         self.target.setInsertPolicy(QComboBox.NoInsert)
         self.target.setToolTip(TARGET_TIP)
         self.target.setAccessibleName("Target")
-        _between(self.target, 8, 12)
+        _between(self.target, 7, 12)
         completer = self.target.completer() or QCompleter(self.target.model(), self.target)
         # Anywhere in the name: a part is as often known by the end of its
         # number as by the start.
@@ -240,12 +240,13 @@ class ProbeBar(QToolBar):
         self.stop = QCheckBox("Stop when connecting")
         self.stop.setToolTip(STOP_TIP)
 
-        # Connect straight after what it cannot do without: what there is no room
-        # for goes behind an arrow, from the end, and the rest is seldom changed.
+        # What there is no room for goes behind an arrow, from the end: so the
+        # boxes before Connect narrow, and what is seldom changed is after it.
         for label, widget in (
             ("Using", self.backend),
             ("Probe", self.probe),
             ("Target", self.target),
+            (None, _together("Speed", self.frequency)),
             (None, self.button),
         ):
             if label is not None:
@@ -253,7 +254,6 @@ class ProbeBar(QToolBar):
             self.addWidget(widget)
         # Kept as actions, which is what a toolbar can show and hide.
         self._stop_action = self.addWidget(self.stop)
-        self.addWidget(_together("Speed", self.frequency))
         self._interface_action = self.addWidget(_together("Interface", self.interface))
 
         # The arrow that opens what does not fit. Qt leaves it to the mouse, and

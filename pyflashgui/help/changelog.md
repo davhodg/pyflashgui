@@ -26,8 +26,8 @@ since the last version, and comes out in the next one.
   coloured.
 - Tick boxes, the tick in them and the icons on buttons grow with the system's text size, and
   dialogs open tall enough for it.
-- **Connect** comes straight after the target in the toolbar, with *Stop when connecting* beside it,
-  and the boxes before it narrow when room is short, so that it stays in sight at large text.
+- **Connect** stays in sight at large text: the boxes before it in the toolbar narrow when room is
+  short, and *Stop when connecting* is after it.
 - The speed box shows only the speed, and its list says which is the default.
 - **Opening the list of probes always looks again** for what is plugged in, and says so in the list
   while it does. *Find probes*, which did the same, has gone.

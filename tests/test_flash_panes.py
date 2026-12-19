@@ -696,10 +696,13 @@ def test_connect_stays_in_sight_where_there_is_not_room_for_everything(app, wind
     try:
         app.setFont(font)
         bar = type(window.probe_bar)(window.flasher, window.ctx)
-        bar.resize(bar.sizeHint().width() - 10, bar.sizeHint().height())
+        bar._stop_action.setVisible(True)  # as it is through pyOCD
+        short = bar.stop.sizeHint().width() // 2
+        bar.resize(bar.sizeHint().width() - short, bar.sizeHint().height())
         bar.show()
         app.processEvents()
-        assert not bar.frequency.isVisible(), "so there is not"
+        assert not bar.stop.isVisible(), "so there is not"
+        assert bar.frequency.isVisible()
         assert bar.button.isVisible() and bar.button.geometry().right() < bar.width()
     finally:
         app.setFont(before)

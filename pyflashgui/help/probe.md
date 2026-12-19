@@ -9,9 +9,9 @@ The bar across the top of the window says what pyflashgui is connected through a
 | **Using** | What reaches the probe. *pyOCD* works with many probes and Cortex-M devices. *J-Link Commander* works with a J-Link and every device SEGGER's software knows. *Simulated* is a probe and a target that exist only in memory, for trying pyflashgui with no hardware. |
 | **Probe** | The debug probe, by its description and serial number. Opening the list looks again for what is plugged in, which can take a second or two. |
 | **Target** | The device on the end of the probe. Type any part of its name to find it. |
+| **Speed** | How fast the probe clocks the debug port. *Default* leaves it to pyOCD, which uses 1 MHz, or to J-Link Commander, which lets the J-Link choose. The [Event Log](window.md) says the speed on connecting. |
 | **Connect** | Attaches the probe to the target, and becomes **Disconnect**. |
 | **Stop when connecting** | Through pyOCD: whether connecting stops the target, ticked to begin with. Untick it to attach to the target as it is, running. |
-| **Speed** | How fast the probe clocks the debug port. *Default* leaves it to pyOCD, which uses 1 MHz, or to J-Link Commander, which lets the J-Link choose. The [Event Log](window.md) says the speed on connecting. |
 | **Interface** | With J-Link Commander only: how the probe is wired to the device. |
 
 The bar at the foot of the window says what is known of the target that is chosen: who makes it, its core where that is known, and how much flash and RAM it has.
