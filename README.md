@@ -157,7 +157,7 @@ The icons beside the words on buttons and menu items are Microsoft's [Fluent UI 
 
 See [CONTRIBUTING.md](CONTRIBUTING.md): the policy for changes, setting up to work on pyflashgui, running the tests, and building the Windows installer. Everyone taking part is asked to follow the [code of conduct](CODE_OF_CONDUCT.md). Security problems go through [SECURITY.md](SECURITY.md).
 
-What is aimed for with a keyboard, a screen reader, large text and high contrast, what has been checked, and how to report a barrier, is in [ACCESSIBILITY.md](ACCESSIBILITY.md).
+What is aimed for with a keyboard, a screen reader, large text and high contrast, the limitations already known, and how to report a barrier, is in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Safety notice
 

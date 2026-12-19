@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you. Nobody is asked about a disability here, and you do not need to say why you work the way you do. What has and has not been checked is in [ACCESSIBILITY.md](https://github.com/davhodg/pyflashgui/blob/master/ACCESSIBILITY.md).
+        Thank you. Nobody is asked about a disability here, and you do not need to say why you work the way you do. The limitations already known are in [ACCESSIBILITY.md](https://github.com/davhodg/pyflashgui/blob/master/ACCESSIBILITY.md).
 
   - type: textarea
     id: task
@@ -44,7 +44,7 @@ body:
     id: using
     attributes:
       label: What you were using
-      description: Whichever of these matter -- the text size or display scaling, the theme (light, dark, high contrast), and any assistive technology with its version (Narrator, NVDA, JAWS, Orca, a screen magnifier, voice control).
+      description: Whichever of these matter -- the text size or display scaling, the theme (light, dark, high contrast), and any assistive technology with its version (Narrator, NVDA, JAWS, Orca, VoiceOver, a screen magnifier, voice control).
 
   - type: input
     id: version
