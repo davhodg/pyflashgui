@@ -271,6 +271,9 @@ class MainWindow(QMainWindow):
         self.scripts_menu.install(file_menu)
         self.scripts_menu.run_wanted.connect(self.run_script_in_console)
         self.console.ran.connect(self.scripts_menu.remember)
+        # What it goes on to erase and program is logged as if a button had been
+        # pressed: this says what asked for it.
+        self.console.ran.connect(lambda path: self.events.information(f"Running the script {path}"))
         file_menu.addSeparator()
         #: One workspace per product: new, save as, switch to and manage.
         self.workspace_menu = WorkspaceMenu(self, self.ctx)

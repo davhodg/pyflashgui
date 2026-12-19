@@ -19,6 +19,7 @@ since the last version, and comes out in the next one.
 - A screen reader says warnings, errors and the end of what was asked for, and every control has
   a name it can say.
 - A line is drawn round the list, text or tabs with the focus once the keyboard is used.
+- The Event Log says when a script is run, with its path.
 
 ### Changed
 

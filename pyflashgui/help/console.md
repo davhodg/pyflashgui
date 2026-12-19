@@ -6,7 +6,7 @@
 
 It behaves like the `python` prompt: a block over several lines carries on with `...`, Up and Down go back through what was typed, and a mistake shows Python's own traceback. The box typed into takes several lines too: **Shift+Enter** starts another, indented as the one before and further after a colon, and several lines pasted at once arrive as they are. **Enter** then runs them all together, each value shown as the prompt shows it, and **Tab** indents. **Run script...** runs a `.py` file with the same names. **Stop** stops a line or a script, and a right-click in what it has printed offers *Save all...*, to write it to a text file, and *Clear all*.
 
-**File > Run script...** does the same from the menu, and shows the console first, so that what the script prints can be read. **File > Recent scripts** lists the last five run in the workspace, by either, newest first: one click runs one again. A script kept in the workspace's folder is remembered by where it is in it, and found wherever the workspace is taken.
+**File > Run script...** does the same from the menu, and shows the console first, so that what the script prints can be read. Either way the Event Log says which script was run, and where it is. **File > Recent scripts** lists the last five run in the workspace, by either, newest first: one click runs one again. A script kept in the workspace's folder is remembered by where it is in it, and found wherever the workspace is taken.
 
 ## The names
 

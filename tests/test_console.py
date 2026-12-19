@@ -237,7 +237,10 @@ def test_a_script_runs_with_the_same_names_and_prints_as_it_goes(window, console
     assert "read b'abc'" in shown
     assert "the script called exit" in shown
     assert f"--- {script} has finished" in shown
-    assert "from the script" in [message for _level, message in window.said]
+    logged = [message for _level, message in window.said]
+    assert "from the script" in logged
+    began = logged.index(f"Running the script {script}")
+    assert began < next(i for i, line in enumerate(logged) if line.startswith("Connecting to"))
 
 
 def test_stop_ends_a_script_at_its_next_wait(console):
