@@ -786,6 +786,16 @@ def test_go_to_selects_the_row_an_address_is_on(memory):
     assert selected_row(memory) == 0
 
 
+@pytest.mark.parametrize(("key", "box"), [(Qt.Key_G, "goto"), (Qt.Key_F, "find")])
+def test_the_keys_go_to_the_boxes(memory, key, box):
+    """Ctrl+G did nothing on Windows, where it is a key for "find next" as well."""
+    memory.window().activateWindow()
+    memory.table.setFocus()
+    wait_for(lambda: QApplication.focusWidget() is memory.table)
+    QTest.keyClick(memory.table, key, Qt.ControlModifier)
+    assert QApplication.focusWidget() is getattr(memory, box)
+
+
 def test_an_address_that_was_not_read_is_said_with_what_was(memory):
     memory.goto.setText("08001000")
     memory.go_to()

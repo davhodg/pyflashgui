@@ -388,11 +388,13 @@ class MemoryView(QWidget):
         #: What that was a search for. Something else looked for starts from
         #: the top, and is not the next of what was looked for before.
         self._looked_for = b""
+        # F3 by name: the system's own keys for "find next" can include Ctrl+G,
+        # and keys that two shortcuts have do neither.
         for keys, slot in (
             (QKeySequence.Find, self._focus_find),
             (QKeySequence("Ctrl+G"), self._focus_goto),
-            (QKeySequence.FindNext, self.find_next),
-            (QKeySequence.FindPrevious, self.find_previous),
+            (QKeySequence("F3"), self.find_next),
+            (QKeySequence("Shift+F3"), self.find_previous),
         ):
             shortcut = QShortcut(keys, self)
             # In this pane and not the whole window: Ctrl+F means this

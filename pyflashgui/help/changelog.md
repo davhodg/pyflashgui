@@ -47,6 +47,7 @@ since the last version, and comes out in the next one.
   Tab, and Tab leaves the tables and the Python Console's empty box, where it went round and
   round. Shift+Tab leaves the box when it is not empty.
 - Coloured text already on screen keeps to a shade that can be read when the theme is changed.
+- **Ctrl+G** in a Memory pane goes to the address box. On Windows it did nothing.
 - **Shift+F3** in a Memory pane selects only what it found, where it selected every row between.
 - The memory map counted addresses that two files both write to once for each file, so that a
   region could be said to be more than full.
