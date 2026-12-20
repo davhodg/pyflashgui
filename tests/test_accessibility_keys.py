@@ -88,6 +88,28 @@ def test_a_dialog_has_the_keys_once_it_has_the_focus(app):
     dialog.close()
 
 
+@pytest.mark.parametrize(
+    ("key", "modifier", "opens"),
+    [
+        (Qt.Key_Down, Qt.AltModifier, True),
+        (Qt.Key_Up, Qt.AltModifier, True),
+        (Qt.Key_F4, Qt.NoModifier, True),
+        (Qt.Key_F4, Qt.AltModifier, False),
+        (Qt.Key_Down, Qt.NoModifier, False),
+    ],
+)
+def test_the_keys_open_what_is_under_a_split_buttons_arrow(app, monkeypatch, key, modifier, opens):
+    from pyflashgui.ui.buttons import SplitButton
+
+    pressed, shown = [], []
+    button = SplitButton("Do", "", lambda: pressed.append(1))
+    monkeypatch.setattr(button, "showMenu", lambda: shown.append(1))
+    QTest.keyClick(button, key, modifier)
+    assert shown == ([1] if opens else []) and not pressed
+    QTest.keyClick(button, Qt.Key_Space)
+    assert pressed == [1]
+
+
 def test_an_open_menu_explains_the_entry_picked_out(app):
     menu = QMenu()
     explain.in_menu(menu)

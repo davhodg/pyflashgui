@@ -18,6 +18,7 @@ Tab goes through the controls of the window, and Shift+Tab goes back. In a table
 |---|---|
 | Ctrl+F1 | The tooltip of whatever has the focus, in any window or an open menu. Pressed again, it goes away |
 | Ctrl+Shift+F1 | The greyed controls nearest to it, and why each is greyed |
+| Alt+Down or F4 | On a button with an arrow beside it, such as **Program and verify**, opens what is under the arrow |
 
 Both are also in the *Help* menu. [What is aimed for and what is known](https://github.com/davhodg/pyflashgui/blob/master/ACCESSIBILITY.md) is on the accessibility page.
 

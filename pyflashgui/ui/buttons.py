@@ -7,6 +7,9 @@ goes with the thing and is wanted less often -- programming without the
 verify, beside the button that does both. Two buttons for that pair spent a
 row's width on the one pressed rarely; a tick box beside them said what the
 button would do somewhere other than on the button.
+
+From the keyboard, Space presses it, and Alt+Down or F4 opens the menu, as
+they open the list of a drop-down.
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction
+from PySide6.QtGui import QAction, QKeyEvent
 from PySide6.QtWidgets import QMenu, QPushButton, QToolButton
 
 from pyflashgui.ui import explain
@@ -37,6 +40,16 @@ class SplitButton(QToolButton):
         # As tall as an ordinary button, which it sits in a row with: a tool
         # button is drawn shorter.
         self.setMinimumHeight(QPushButton(text).sizeHint().height())
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        # Qt gives the arrow no key of its own, which left the menu to the mouse.
+        alt = event.modifiers() & Qt.AltModifier
+        if (event.key() == Qt.Key_F4 and not alt) or (
+            alt and event.key() in (Qt.Key_Down, Qt.Key_Up)
+        ):
+            self.showMenu()
+            return
+        super().keyPressEvent(event)
 
     def add(self, text: str, tip: str, chosen: Callable[[], None]) -> QAction:
         action = self.menu().addAction(text)
