@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 
 from pyflashgui.core.flasher import size_text
 from pyflashgui.core.memory_map import FLASH, Region
-from pyflashgui.ui import fonts, icons
+from pyflashgui.ui import announce, fonts, icons
 from pyflashgui.ui.dialog import Dialog
 from pyflashgui.ui.read_dialog import parse_number
 
@@ -64,7 +64,7 @@ class EraseDialog(Dialog):
             )
         # Ticking a region is choosing to erase by region: the button is
         # not made to be pressed first.
-        self.regions.itemChanged.connect(lambda _item: self.some.setChecked(True))
+        self.regions.itemChanged.connect(self._on_ticked)
 
         self.address = QLineEdit()
         self.address.setFont(fonts.mono())
@@ -104,6 +104,10 @@ class EraseDialog(Dialog):
         layout.addWidget(note)
         layout.addWidget(self.problem)
         layout.addWidget(self.buttons)
+
+    def _on_ticked(self, item: QListWidgetItem) -> None:
+        self.some.setChecked(True)
+        announce.say_tick(self.regions, item.checkState() == Qt.Checked)
 
     def chosen(self) -> tuple[bool, list[tuple[int, int]] | None]:
         """Whether the choice will do, and what it is.

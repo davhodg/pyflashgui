@@ -61,6 +61,8 @@ since the last version, and comes out in the next one.
   Nor does the button go behind the toolbar's arrow as it connects.
 - The highlighted rows of a list still look highlighted when something else has the focus, and in
   the Files list one always is: a click below the rows left every button for them greyed.
+- A screen reader says *Checked* or *Not checked* as a tick in a list is changed, and what has been
+  removed from the Files list.
 - The box for the target has a name a screen reader can say.
 - A screen reader says the text of the notice at the start and of every question and message, where
   it said only the title and the button, and says the program's name as words.

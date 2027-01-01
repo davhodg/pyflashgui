@@ -55,7 +55,7 @@ from pyflashgui.core.context import Context
 from pyflashgui.core.flasher import Flasher, size_text
 from pyflashgui.core.images import Image, ImageError, NeedsAddressError, Segment
 from pyflashgui.core.memory_map import lay_out
-from pyflashgui.ui import folders, fonts, icons, keep_focus, messages
+from pyflashgui.ui import announce, folders, fonts, icons, keep_focus, messages
 from pyflashgui.ui.address_dialog import AddressDialog
 from pyflashgui.ui.buttons import SplitButton
 from pyflashgui.ui.confirm import Confirmations
@@ -626,6 +626,9 @@ class FilesView(QWidget):
         if gone:
             self._changed()
             self._highlight(min(last, len(self.entries) - 1))
+            what = gone[0].name if len(gone) == 1 else f"{len(gone)} entries"
+            # After the row now highlighted, and so not cut off by it.
+            announce.say_now(self.table, f"{what} removed from the list", urgent=False)
         for entry in gone:
             self.removed.emit(entry)
 
@@ -797,6 +800,7 @@ class FilesView(QWidget):
             enabled = item.checkState() == Qt.Checked
             if enabled != entry.enabled:
                 entry.enabled = enabled
+                announce.say_tick(self.table, enabled)
                 self._save()
                 self._enable()  # Program wants something ticked
                 self.changed.emit()

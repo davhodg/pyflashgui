@@ -66,6 +66,15 @@ def say_now(source: QWidget, text: str, urgent: bool = True) -> None:
         QAccessible.updateAccessibility(event)
 
 
+def say_tick(source: QWidget, on: bool) -> None:
+    """Have a tick in a list said as it is changed.
+
+    Qt tells a screen reader of it, but as a change to a cell and not to a
+    tick box, and Narrator then says only the key that was pressed.
+    """
+    say_now(source, "Checked" if on else "Not checked")
+
+
 class _BoxReader(QTimer):
     """Says what a message box says, once, when there is something to hear it.
 

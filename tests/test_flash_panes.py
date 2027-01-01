@@ -14,7 +14,9 @@ from PySide6.QtWidgets import QApplication, QDialog, QLineEdit, QMessageBox, QPu
 
 from pyflashgui import backends
 from pyflashgui.core.events import ERROR, GOOD, INFORMATION, WARNING
-from pyflashgui.ui import files_view, probe_bar, theme
+from pyflashgui.core.memory_map import FLASH, Region
+from pyflashgui.ui import announce, files_view, probe_bar, theme
+from pyflashgui.ui.erase_dialog import EraseDialog
 from pyflashgui.ui.files_view import ADDRESS, END, FILE, FORMAT, SIZE, parse_address
 
 PROBE = "SIM0001"
@@ -244,6 +246,29 @@ def test_a_row_is_always_highlighted_and_looks_it_wherever_the_focus_is(window, 
     palette = table.palette()
     for role in (QPalette.Highlight, QPalette.HighlightedText):
         assert palette.color(QPalette.Inactive, role) == palette.color(QPalette.Active, role)
+
+
+def test_a_tick_and_a_removal_are_said(window, tmp_path, monkeypatch):
+    files, said = window.files_view, []
+    files.add_files(
+        [hex_file(tmp_path, f"{n}.hex", FLASH_AT + n * 64, bytes(16)) for n in range(3)]
+    )
+    monkeypatch.setattr(announce, "say_now", lambda _from, text, urgent=True: said.append(text))
+    files.table.item(0, FILE).setCheckState(Qt.Unchecked)
+    files.table.item(0, FILE).setCheckState(Qt.Checked)
+    files._highlight(0)
+    files.remove_button.click()
+    files.table.selectAll()
+    files.remove_button.click()
+    assert said == [
+        "Not checked",
+        "Checked",
+        "0.hex removed from the list",
+        "2 entries removed from the list",
+    ]
+    dialog = EraseDialog([Region("flash", FLASH_AT, 0x1000, FLASH)])
+    dialog.regions.item(0).setCheckState(Qt.Checked)
+    assert said[-1] == "Checked" and dialog.some.isChecked()
 
 
 def test_delete_while_an_address_is_typed_is_for_the_address(window, tmp_path):
