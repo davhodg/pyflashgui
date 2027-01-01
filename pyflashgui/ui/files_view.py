@@ -54,7 +54,7 @@ from pyflashgui.core.context import Context
 from pyflashgui.core.flasher import Flasher, size_text
 from pyflashgui.core.images import Image, ImageError, NeedsAddressError, Segment
 from pyflashgui.core.memory_map import lay_out
-from pyflashgui.ui import folders, fonts, icons, messages
+from pyflashgui.ui import folders, fonts, icons, keep_focus, messages
 from pyflashgui.ui.address_dialog import AddressDialog
 from pyflashgui.ui.buttons import SplitButton
 from pyflashgui.ui.confirm import Confirmations
@@ -927,12 +927,15 @@ class FilesView(QWidget):
         connected, busy = self.flasher.connected, self.flasher.busy
         ready = connected and not busy
         ticked = any(e.enabled for e in self.entries)
-        self.program_button.setEnabled(ready and ticked)
+        for button, on in (
+            (self.program_button, ready and ticked),
+            (self.erase_button, ready),
+            (self.reset_button, ready),
+            (self.read_button, ready),
+        ):
+            keep_focus.set_enabled(button, on, for_now=busy)
         self.program_unerased.setVisible(self.flasher.backend.can_skip_erase)
         self._show_reset_kind()
-        self.erase_button.setEnabled(ready)
-        self.reset_button.setEnabled(ready)
-        self.read_button.setEnabled(ready)
         self.cancel_button.setEnabled(busy)
         self.add_button.setEnabled(not busy)
         self.remove_button.setEnabled(not busy and bool(self.table.selectedIndexes()))

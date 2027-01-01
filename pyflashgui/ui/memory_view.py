@@ -33,7 +33,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
-    QTableView,
     QVBoxLayout,
     QWidget,
 )
@@ -45,6 +44,7 @@ from pyflashgui.core.flasher import Flasher, size_text
 from pyflashgui.core.images import Image, Segment
 from pyflashgui.core.memory_map import region_at
 from pyflashgui.ui import fonts, icons
+from pyflashgui.ui.bytes_table import BytesTable
 from pyflashgui.ui.crop_dialog import CropDialog
 from pyflashgui.ui.files_view import Entry, parse_address, save_entry
 
@@ -328,7 +328,7 @@ class MemoryView(QWidget):
         self.summary.setWordWrap(True)
 
         self.model = MemoryModel()
-        self.table = QTableView()
+        self.table = BytesTable()
         self.table.setModel(self.model)
         self.table.setFont(fonts.mono())
         self.table.setShowGrid(False)

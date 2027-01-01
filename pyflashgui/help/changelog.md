@@ -19,6 +19,8 @@ since the last version, and comes out in the next one.
   the *Help* menu.
 - A screen reader says warnings, errors and the end of what was asked for, and every control has
   a name it can say.
+- A screen reader says the first sentence of a control's tooltip rather than all of it at every
+  Tab, and reads out what Ctrl+F1 and Ctrl+Shift+F1 show.
 - A line is drawn round the list, text or tabs with the focus once the keyboard is used.
 - The Event Log says when a script is run, with its path.
 
@@ -50,6 +52,12 @@ since the last version, and comes out in the next one.
   Tab, and Tab leaves the tables and the Python Console's empty box, where it went round and
   round. Shift+Tab leaves the box when it is not empty.
 - Coloured text already on screen keeps to a shade that can be read when the theme is changed.
+- **The window stopped for seconds, or most of a minute, with a screen reader running** and a large
+  file or read open. In a Memory pane a screen reader is now given the row the keyboard is on.
+- From the keyboard, the button pressed keeps the focus while what it started is done: **Connect**
+  went on to the Files pane, so that *Connected* was not heard and **Disconnect** had to be found.
+  Nor does the button go behind the toolbar's arrow as it connects.
+- The box for the target has a name a screen reader can say.
 - **Alt+Down** or **F4** opens what is under the arrow beside **Program and verify** and **Reset**,
   which only the mouse could open.
 - **Ctrl+G** in a Memory pane goes to the address box. On Windows it did nothing.

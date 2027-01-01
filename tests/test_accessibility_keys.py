@@ -5,7 +5,7 @@ round whatever has the focus."""
 
 import pytest
 from PySide6.QtCore import QEvent, Qt
-from PySide6.QtGui import QShortcut
+from PySide6.QtGui import QAccessible, QShortcut
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 from test_flash_panes import connect, idle
 from test_flash_panes import window as window
 
-from pyflashgui.ui import announce, explain, focus_ring
+from pyflashgui.ui import announce, explain, focus_ring, keep_focus
 
 
 @pytest.fixture(autouse=True)
@@ -191,6 +191,87 @@ def test_nothing_is_gathered_with_no_screen_reader(app, monkeypatch):
     announcer = announce.Announcer(window)
     announcer.say("unheard")
     assert not announcer._waiting and not announcer._gather.isActive()
+
+
+def test_a_control_is_described_by_the_first_sentence_of_its_tooltip(app):
+    assert explain.brief("Find the one\nbefore. Shift+F3.") == "Find the one before."
+    assert explain.brief("No stop\n\nAnd more") == "No stop"
+    assert explain.brief("") == ""
+    button = QPushButton("Do")
+    button.setToolTip("Does it. At length.")
+    explain.describe(button)
+    assert button.accessibleDescription() == "Does it."
+    button.setToolTip("Does another. At length.")
+    explain.describe(button)
+    assert button.accessibleDescription() == "Does another."
+    button.setToolTip("")
+    explain.describe(button)
+    assert button.accessibleDescription() == ""
+
+
+def test_the_button_pressed_keeps_the_focus_while_what_it_started_is_done(window):
+    """Reported with Narrator: connecting went to the Files pane, which was read
+    out in place of saying it was connected, and Disconnect had to be found."""
+    window.resize(2400, 900)  # the tests' font is wide: room for the button
+    window.activateWindow()
+    QApplication.processEvents()
+    button = window.probe_bar.button
+    button.setFocus(Qt.TabFocusReason)
+    window.setAttribute(Qt.WA_KeyboardFocusChange)
+    moved = []
+    QApplication.instance().focusChanged.connect(lambda _old, now: moved.append(now))
+    QTest.keyClick(button, Qt.Key_Space)
+    assert window.flasher.busy and keep_focus.is_held(button)
+    QTest.keyClick(button, Qt.Key_Space)  # does nothing, and does not disconnect
+    button.click()  # as a screen reader presses it
+    idle(window)
+    assert window.flasher.connected and button.isChecked() and button.text() == "Disconnect"
+    assert button.hasFocus() and not moved and not keep_focus.is_held(button)
+
+
+def test_a_button_held_is_greyed_once_the_focus_leaves_it(app):
+    window = QWidget()
+    row = QVBoxLayout(window)
+    button, other = QPushButton("Do"), QLineEdit()
+    row.addWidget(button)
+    row.addWidget(other)
+    window.show()
+    window.activateWindow()
+    app.processEvents()
+    button.setFocus()
+    keep_focus.set_enabled(button, False, for_now=True)
+    assert not button.isEnabled(), "with the mouse it is greyed at once"
+    button.setEnabled(True)
+    button.setFocus()
+    window.setAttribute(Qt.WA_KeyboardFocusChange)
+    keep_focus.set_enabled(button, False, for_now=True)
+    assert button.isEnabled() and keep_focus.is_held(button)
+    QTest.keyClick(button, Qt.Key_Tab)
+    assert other.hasFocus() and not button.isEnabled() and not keep_focus.is_held(button)
+    window.deleteLater()
+
+
+def test_the_target_has_a_name_where_the_focus_is(window):
+    line = window.probe_bar.target.lineEdit()
+    assert QAccessible.queryAccessibleInterface(line).text(QAccessible.Text.Name) == "Target"
+
+
+def test_a_screen_reader_is_given_the_row_and_not_every_row_of_a_dump(window, monkeypatch):
+    """Asked for the headers of its rows, a table of a million stopped the window."""
+    window._show_memory(0x1000, bytes(range(65, 91)) * 4, "sim_single")
+    table = window.memory_view.table
+    table.setCurrentIndex(table.model().index(1, 0))
+    offered = QAccessible.queryAccessibleInterface(table)
+    assert offered.childCount() == 0 and offered.role() == QAccessible.Role.List
+    said = offered.text(QAccessible.Text.Name)
+    assert said.startswith("The bytes of a file or a read. 00001010, 51 52 53")
+    heard = []
+    monkeypatch.setattr(announce, "say_now", lambda _from, text, urgent=True: heard.append(text))
+    monkeypatch.setattr(QAccessible, "isActive", staticmethod(lambda: True))
+    window.activateWindow()
+    table.setFocus()
+    QTest.keyClick(table, Qt.Key_Down)
+    assert heard and heard[-1].startswith("00001020, ")
 
 
 def test_an_announcement_is_taken_by_qt(app):

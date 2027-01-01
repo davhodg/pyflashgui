@@ -31,6 +31,18 @@ def first_line(text: str) -> str:
     return line if len(line) <= LONGEST else line[:LONGEST].rstrip() + "..."
 
 
+def say_now(source: QWidget, text: str, urgent: bool = True) -> None:
+    """Have it said at once and whole, if anything that reads the screen is running."""
+    if text and QAccessible.isActive():
+        event = QAccessibleAnnouncementEvent(source, text)
+        event.setPoliteness(
+            QAccessible.AnnouncementPoliteness.Assertive
+            if urgent
+            else QAccessible.AnnouncementPoliteness.Polite
+        )
+        QAccessible.updateAccessibility(event)
+
+
 class Announcer(QObject):
     def __init__(self, window: QWidget) -> None:
         super().__init__(window)
@@ -64,10 +76,4 @@ class Announcer(QObject):
 
     def _announce(self, text: str, urgent: bool) -> None:
         # From the window in use: a screen reader may not listen to one behind it.
-        event = QAccessibleAnnouncementEvent(QApplication.activeWindow() or self._window, text)
-        event.setPoliteness(
-            QAccessible.AnnouncementPoliteness.Assertive
-            if urgent
-            else QAccessible.AnnouncementPoliteness.Polite
-        )
-        QAccessible.updateAccessibility(event)
+        say_now(QApplication.activeWindow() or self._window, text, urgent)

@@ -37,7 +37,7 @@ from pyflashgui import backends
 from pyflashgui.backends.base import ProbeInfo, TargetInfo
 from pyflashgui.core.context import Context
 from pyflashgui.core.flasher import Flasher
-from pyflashgui.ui import fonts, icons
+from pyflashgui.ui import fonts, icons, keep_focus
 
 BACKEND_KEY = "probe.backend"
 PROBE_KEY = "probe.id"
@@ -181,6 +181,24 @@ class ProbeBox(ListBox):
             self.view().setCurrentIndex(self.model().index(at, self.modelColumn()))
 
 
+class ConnectButton(QPushButton):
+    """As wide for Connect as for Disconnect.
+
+    Growing as it connected, it could go behind the arrow at the end of the
+    toolbar, and take the focus with it.
+    """
+
+    WORDS = ("Connect", "Disconnect")
+
+    def sizeHint(self) -> QSize:
+        hint, wide = super().sizeHint(), self.fontMetrics().horizontalAdvance
+        hint.setWidth(hint.width() - wide(self.text()) + max(map(wide, self.WORDS)))
+        return hint
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+
 class ProbeBar(QToolBar):
     def __init__(self, flasher: Flasher, ctx: Context) -> None:
         super().__init__("Probe")
@@ -212,6 +230,8 @@ class ProbeBar(QToolBar):
         self.target.setInsertPolicy(QComboBox.NoInsert)
         self.target.setToolTip(TARGET_TIP)
         self.target.setAccessibleName("Target")
+        # What has the focus is the line inside, which Qt gives no name.
+        self.target.lineEdit().setAccessibleName("Target")
         _between(self.target, 7, 12)
         completer = self.target.completer() or QCompleter(self.target.model(), self.target)
         # Anywhere in the name: a part is as often known by the end of its
@@ -233,7 +253,7 @@ class ProbeBar(QToolBar):
         self.interface.setToolTip(INTERFACE_TIP)
         self.interface.setAccessibleName("Interface")
 
-        self.button = icons.beside(QPushButton("Connect"), icons.CONNECT)
+        self.button = icons.beside(ConnectButton("Connect"), icons.CONNECT)
         self.button.setCheckable(True)
         self.button.setToolTip(CONNECT_TIP)
         #: Only where the backend can do otherwise: see _show_interfaces.
@@ -452,6 +472,10 @@ class ProbeBar(QToolBar):
     def _on_toggled(self, on: bool) -> None:
         if self._loading:
             return
+        if self.flasher.busy:
+            # A screen reader can press it while it is held: see keep_focus.
+            self._set_button(self.flasher.connected)
+            return
         if on:
             self.flasher.connect_to(
                 self.chosen_probe(),
@@ -494,4 +518,4 @@ class ProbeBar(QToolBar):
         ):
             widget.setEnabled(not connected and not busy)
         can_connect = bool(self.chosen_probe() and self.chosen_target())
-        self.button.setEnabled(not busy and (connected or can_connect))
+        keep_focus.set_enabled(self.button, not busy and (connected or can_connect), for_now=busy)

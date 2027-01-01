@@ -708,6 +708,14 @@ def test_connect_stays_in_sight_where_there_is_not_room_for_everything(app, wind
         app.setFont(before)
 
 
+def test_the_button_is_as_wide_for_connect_as_for_disconnect(window):
+    """Wider once connected, it went behind the toolbar's arrow as it connected."""
+    bar = window.probe_bar
+    before = bar.button.sizeHint()
+    bar._set_button(True)
+    assert bar.button.text() == "Disconnect" and bar.button.sizeHint() == before
+
+
 def test_the_speed_box_is_no_wider_than_the_speed(app):
     box = probe_bar.SpeedBox()
     box.addItems(["Default (1 MHz)", "10 MHz"])

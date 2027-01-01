@@ -5,7 +5,9 @@ and Ctrl+Shift+F1 those of the greyed controls near it, which cannot have it.
 
 A tooltip needs a mouse held still over something. Much of what pyflashgui
 explains is in them, and somebody working from the keyboard had no way to it.
-(A screen reader has one: Qt gives it a control's tooltip as its description.)
+A screen reader says a control's description as well as its name, and Qt gives
+it the whole tooltip for one: a paragraph at every Tab. So it is given the
+first sentence, and has the rest read to it by the same keys.
 
 Every window gets the shortcut as it is first used, which covers dialogs and
 panes out of the main window as well. An open menu takes the keys for itself,
@@ -14,6 +16,7 @@ so a menu listens for them on its own.
 
 from __future__ import annotations
 
+import re
 import sys
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
@@ -27,6 +30,8 @@ from PySide6.QtWidgets import (
     QToolTip,
     QWidget,
 )
+
+from pyflashgui.ui import announce
 
 KEYS = "Ctrl+F1"
 TEXT = "Explain this control"
@@ -51,6 +56,7 @@ GREYED_TITLE = (
 #: Until the focus moves, however long somebody takes to read it.
 SHOWN_MS = 600_000
 _NAME = "explain_shortcut"
+_DESCRIBED = "described_by_tooltip"
 
 
 def explanation(widget: QWidget | None) -> tuple[str, QWidget | None, QRect]:
@@ -127,12 +133,27 @@ def _outlast_the_key() -> None:
     QApplication.instance().installEventFilter(_key_let_go)
 
 
+def brief(tip: str) -> str:
+    """The first sentence of a tooltip."""
+    first = " ".join(tip.strip().split("\n\n")[0].split())
+    return re.split(r"(?<=[.!?])\s", first, maxsplit=1)[0]
+
+
+def describe(widget: QWidget) -> None:
+    """Have a screen reader say the first sentence of a control's tooltip, not all of it."""
+    said = brief(widget.toolTip())
+    if said != widget.accessibleDescription() and (said or widget.property(_DESCRIBED)):
+        widget.setProperty(_DESCRIBED, True)
+        widget.setAccessibleDescription(said)
+
+
 def _show(text: str, over: QWidget, area: QRect) -> None:
     if not text or (QToolTip.isVisible() and QToolTip.text() == text):
         QToolTip.hideText()
         return
     below = over.mapToGlobal(QPoint(area.left(), area.bottom()))
     QToolTip.showText(below, text, over, QRect(), SHOWN_MS)
+    announce.say_now(over, " ".join(text.split()))
     if sys.platform == "darwin":
         _outlast_the_key()
 
@@ -186,8 +207,13 @@ def in_menu(menu: QMenu) -> None:
 
 def _give_window(_old: QWidget | None, now: QWidget | None) -> None:
     window = now.window() if now is not None else None
+    if now is not None:
+        describe(now)  # again each time, as some tooltips change
     if window is None or window.findChild(QShortcut, _NAME, Qt.FindDirectChildrenOnly):
         return
+    for widget in window.findChildren(QWidget):
+        if widget.toolTip():
+            describe(widget)
     for keys, does in ((KEYS, explain), (GREYED_KEYS, explain_greyed)):
         shortcut = QShortcut(QKeySequence(keys), window)
         shortcut.setObjectName(_NAME)
