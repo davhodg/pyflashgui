@@ -43,6 +43,8 @@ GREYED_TIP = (
     f"about one. {GREYED_KEYS} does it anywhere."
 )
 NOTHING_GREYED = "Nothing is greyed here."
+#: Over the list: without it, nothing said what the list was of.
+GREYED_TITLE = "Greyed here:"
 #: Until the focus moves, however long somebody takes to read it.
 SHOWN_MS = 600_000
 _NAME = "explain_shortcut"
@@ -89,7 +91,7 @@ def greyed(widget: QWidget | None) -> tuple[str, QWidget | None]:
             and (name := _name(each))
         ]
         if found:
-            return "\n\n".join(found), widget
+            return "\n\n".join([GREYED_TITLE, *found]), widget
         if widget.isWindow():
             return NOTHING_GREYED, widget
         widget = widget.parentWidget()

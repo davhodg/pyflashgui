@@ -15,7 +15,8 @@ since the last version, and comes out in the next one.
   from 0.16.0, so nothing has to be built. The launcher in a Git clone chooses it first.
 
 - **Ctrl+F1** shows the tooltip of whatever has the keyboard focus, in any window and in an open
-  menu; **Ctrl+Shift+F1** explains the greyed controls near it. Both are in the *Help* menu.
+  menu; **Ctrl+Shift+F1** lists the greyed controls near it and explains each. Both are in
+  the *Help* menu.
 - A screen reader says warnings, errors and the end of what was asked for, and every control has
   a name it can say.
 - A line is drawn round the list, text or tabs with the focus once the keyboard is used.
