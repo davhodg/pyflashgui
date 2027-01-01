@@ -42,9 +42,12 @@ GREYED_TIP = (
     "explanation of each. The keyboard skips a greyed control, so this is how to ask\n"
     f"about one. {GREYED_KEYS} does it anywhere."
 )
-NOTHING_GREYED = "Nothing is greyed here."
-#: Over the list: without it, nothing said what the list was of.
-GREYED_TITLE = "Greyed here:"
+NOTHING_GREYED = f"No buttons or boxes are greyed out here. {GREYED_KEYS} closes this."
+#: Over the list, for somebody who pressed the keys by accident as well: what
+#: the list is of, and how to be rid of it.
+GREYED_TITLE = (
+    f"Buttons and boxes that are greyed out here, and what each does. {GREYED_KEYS} closes this."
+)
 #: Until the focus moves, however long somebody takes to read it.
 SHOWN_MS = 600_000
 _NAME = "explain_shortcut"
