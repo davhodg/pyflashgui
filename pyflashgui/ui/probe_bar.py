@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSizePolicy,
     QStyle,
+    QStyleOptionButton,
     QStyleOptionComboBox,
     QStylePainter,
     QToolBar,
@@ -191,9 +192,24 @@ class ConnectButton(QPushButton):
     WORDS = ("Connect", "Disconnect")
 
     def sizeHint(self) -> QSize:
-        hint, wide = super().sizeHint(), self.fontMetrics().horizontalAdvance
-        hint.setWidth(hint.width() - wide(self.text()) + max(map(wide, self.WORDS)))
+        hint = super().sizeHint()
+        hint.setWidth(max(self._width(word, hint.height()) for word in self.WORDS))
         return hint
+
+    def _width(self, word: str, height: int) -> int:
+        """Worked out as Qt does, for a word that may not be the one shown.
+
+        Not by adding the difference between the words: a style has a least
+        width for a button, which a short word may not reach.
+        """
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        option.text = word
+        wide = self.fontMetrics().size(Qt.TextShowMnemonic, word).width()
+        if not option.icon.isNull():
+            wide += option.iconSize.width() + 4  # the gap Qt leaves
+        contents = QSize(wide, height)
+        return self.style().sizeFromContents(QStyle.CT_PushButton, option, contents, self).width()
 
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()

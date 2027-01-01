@@ -8,7 +8,8 @@ import time
 import bincopy
 import pytest
 from PySide6.QtCore import QCoreApplication, QSettings, Qt
-from PySide6.QtWidgets import QDialog, QMessageBox
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QDialog, QMessageBox, QPushButton
 
 from pyflashgui import backends
 from pyflashgui.core.events import ERROR, GOOD, INFORMATION, WARNING
@@ -710,10 +711,19 @@ def test_connect_stays_in_sight_where_there_is_not_room_for_everything(app, wind
 
 def test_the_button_is_as_wide_for_connect_as_for_disconnect(window):
     """Wider once connected, it went behind the toolbar's arrow as it connected."""
-    bar = window.probe_bar
-    before = bar.button.sizeHint()
-    bar._set_button(True)
-    assert bar.button.text() == "Disconnect" and bar.button.sizeHint() == before
+    button, icon = window.probe_bar.button, window.probe_bar.button.icon()
+    font = button.font()
+    for points in (7, 8, 9, 10, 12, 18):
+        font.setPointSizeF(points)
+        button.setFont(font)
+        for shown in (icon, QIcon()):
+            button.setIcon(shown)
+            widths = set()
+            for word in button.WORDS:
+                button.setText(word)
+                widths.add(button.sizeHint().width())
+            assert len(widths) == 1, f"{points} pt"
+            assert widths == {QPushButton.sizeHint(button).width()}, "no wider than it need be"
 
 
 def test_the_speed_box_is_no_wider_than_the_speed(app):
