@@ -676,6 +676,7 @@ class MainWindow(QMainWindow):
         """
         self._reset_geometry()
         self._arrange_default()
+        self.files_view.restore_state(None)
 
     def _reset_geometry(self) -> None:
         """The size it opens at, in the middle of the screen it is on."""

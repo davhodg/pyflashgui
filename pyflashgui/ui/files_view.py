@@ -225,9 +225,12 @@ def may_discard(parent: QWidget, ctx: Context, entry: Entry, title: str) -> bool
 def share_height(whole: int, upper: int, lower: int) -> tuple[int, int]:
     """Share a height between two that want these much of it.
 
-    What is over goes to the upper one. Where there is too little, one that
+    What is over goes half to each. Where there is too little, one that
     wants less than half has what it wants, and the other has the rest.
     """
+    if (over := whole - upper - lower) >= 0:
+        upper += over // 2
+        return upper, whole - upper
     half = whole // 2
     if lower <= max(half, whole - upper):
         return whole - lower, lower
@@ -415,8 +418,9 @@ class FilesView(QWidget):
         scrolled.setWidget(self.map_view)
         self.splitter.addWidget(scrolled)
         self.splitter.setChildrenCollapsible(False)
-        #: Each has what it needs to show all it holds, until the line
-        #: between them is dragged: from then on it is where it was put.
+        #: Each has what it needs to show all it holds and half of what is
+        #: over, until the line between them is dragged: from then on it is
+        #: where it was put, the next time pyflashgui opens as well.
         self._share = QTimer(self, singleShot=True, interval=0)
         self._share.timeout.connect(self._share_room)
         self._placed_by_hand = False
@@ -452,6 +456,15 @@ class FilesView(QWidget):
 
     def _on_splitter_moved(self, _at: int, _index: int) -> None:
         self._placed_by_hand = True
+
+    def save_state(self) -> bytes:
+        """Where the line between the list and the map was put. Empty if it was not."""
+        return bytes(self.splitter.saveState()) if self._placed_by_hand else b""
+
+    def restore_state(self, state: bytes | None) -> None:
+        """Put the line back where it was. With nothing saved, the room is shared."""
+        self._placed_by_hand = bool(state) and self.splitter.restoreState(state)
+        self._share.start()
 
     def _share_room(self) -> None:
         """Share the room so that neither scrolls while the other has some to spare."""

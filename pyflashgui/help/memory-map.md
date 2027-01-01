@@ -2,7 +2,7 @@
 
 # Memory Map
 
-The **memory map** is the lower part of the [Files](files.md) pane. It shows what the ticked entries of the list above it -- files, and reads that have been ticked -- will write, and where, on the [target](probe.md) that is chosen. It is worked out before anything is sent, from the same bytes that will be sent, so a file linked for the wrong part is found here and not half way through programming a board. The bar between the list and the map can be dragged to give either more room.
+The **memory map** is the lower part of the [Files](files.md) pane. It shows what the ticked entries of the list above it -- files, and reads that have been ticked -- will write, and where, on the [target](probe.md) that is chosen. It is worked out before anything is sent, from the same bytes that will be sent, so a file linked for the wrong part is found here and not half way through programming a board. The bar between the list and the map can be dragged to give either more room, and stays where it was put the next time pyflashgui opens. *View > Reset layout* goes back to sharing the room by what each holds.
 
 From top to bottom:
 

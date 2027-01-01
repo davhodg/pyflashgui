@@ -38,8 +38,9 @@ since the last version, and comes out in the next one.
   address*, and is asked about again when it is shown, compared, programmed or verified. Once it
   has one it opens in a Memory pane like any other file.
 - **The list in the Files pane and the memory map under it share the height by what each holds**,
-  so that neither scrolls while the other has room to spare. Dragging the line between them puts
-  it where it is wanted. In a short window the map scrolls, where what it says was wrong used to
+  so that neither scrolls while the other has room to spare, and what is over goes half to each.
+  Dragging the line between them puts it where it is wanted, and it is there the next time as
+  well, until *View > Reset layout*. In a short window the map scrolls, where what it says was wrong used to
   be cut off.
 
 ### Fixed

@@ -148,6 +148,28 @@ def test_reset_layout_gives_the_same_shares_as_a_fresh_window(app, window):
         assert after[key] == pytest.approx(share, abs=0.03), f"{key}: {before} -> {after}"
 
 
+def test_the_line_in_the_files_pane_stays_where_it_was_put(app, home):
+    first = opened(app)
+    splitter = first.files_view.splitter
+    shared = splitter.sizes()
+    splitter.moveSplitter(shared[0] + 90, 1)
+    placed = splitter.sizes()
+    assert placed[0] > shared[0] + 50
+    close(first)
+
+    again = opened(app)
+    wait_for(lambda: not again.files_view._share.isActive())
+    splitter = again.files_view.splitter
+    assert splitter.sizes() == pytest.approx(placed, abs=4)
+
+    again._reset_layout()
+    wait_for(lambda: not again.files_view._share.isActive())
+    app.processEvents()
+    assert not again.files_view._placed_by_hand
+    close(again)
+    assert Layout(workspaces.layout_path()).get("panes/files") is None
+
+
 def test_a_layout_from_an_older_version_gives_way_to_the_default_and_says_so(app, home):
     """Restored as it was, a layout from before the panes changed puts them
     anywhere; the default is put in its place, once, with a word about why."""

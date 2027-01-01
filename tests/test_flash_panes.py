@@ -846,9 +846,10 @@ def test_a_script_is_told_and_not_asked_about_a_raw_binary(window, tmp_path):
 
 def test_the_height_goes_to_whichever_needs_it():
     share = files_view.share_height
-    assert share(600, 200, 300) == (300, 300), "what is over goes to the list"
+    assert share(600, 200, 300) == (250, 350), "what is over goes half to each"
     assert share(600, 200, 500) == (200, 400), "the list has all it wants, the map the rest"
     assert share(600, 500, 200) == (400, 200)
+    assert share(600, 400, 200) == (400, 200), "an exact fit"
     assert share(600, 500, 500) == (300, 300), "neither fits, so half each"
 
 
