@@ -83,13 +83,19 @@ the code already says what.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs the tests and lint on every push, to any branch: the latest Python
-on Windows and Linux, and the oldest supported Python on Linux as well, since bugs that only appear
-on the floor are real but rarely platform specific. `.github/workflows/platforms.yml` adds macOS on
-Apple silicon and Intel and Linux on Arm, and `windows-arm.yml` Windows on Arm, which is not a
-supported system, for each release, each run by hand and each pull request; publishing waits for
-neither. The installer is built only for a release -- push a `v*` tag, or start the workflow by hand
-from the Actions tab.
+`.github/workflows/ci.yml` runs the tests and lint on every push, to any branch: Python 3.14 on
+Windows, and every supported Python on Linux, since bugs that only appear on the oldest are real but
+rarely platform specific.
+
+`.github/workflows/platforms.yml` tests the rest of the supported systems: the other Pythons on
+Windows, Windows Server 2022 as the closest to Windows 10, macOS on Apple silicon and Intel, and
+Linux on Arm. It runs for a release tag, a run by hand and a pull request, or on its own with
+`gh workflow run platforms.yml`. `windows-arm.yml` runs beside it for Windows on
+Arm, which is not a supported system; nothing waits for that one.
+
+The installer is built, and the package published, only for a release -- push a `v*` tag, or start
+the workflow by hand from the Actions tab -- and only once everything in `ci.yml` and
+`platforms.yml` has passed.
 
 `python build/screenshots.py` regenerates `pyflashgui/help/main-window.png`, the screenshot in the
 README and on PyPI, from the simulated probe. Run it when what the main window

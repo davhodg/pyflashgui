@@ -1,15 +1,13 @@
 name: More platforms
 
-# The supported systems beyond Windows and Linux on x86-64: macOS on Apple
-# silicon and Intel, and Linux on Arm. Tried on Python 3.14, the version the
-# README lists for them. Windows on Arm, which is not a supported system, has a
-# workflow of its own, windows-arm.yml.
+# The supported systems that an ordinary push does not test: the other Pythons on
+# Windows, Windows Server 2022, macOS on Apple silicon and Intel, and Linux on
+# Arm. Windows on Arm has a workflow of its own, windows-arm.yml.
 #
 # Called by ci.yml for every release tag, every run by hand and every pull
-# request; ordinary pushes do not run it, so they do not wait for three more
-# machines. Publishing does not wait for it: a failure here is looked into,
-# not a reason to hold a release back. On its own, on demand: Actions tab >
-# More platforms > Run workflow, or
+# request. The installer and publishing wait for it, so a release is not made
+# until all of these have passed. On its own, on demand: Actions tab > More
+# platforms > Run workflow, or
 #
 #   gh workflow run platforms.yml
 #
@@ -24,21 +22,28 @@ permissions:
 
 jobs:
   test:
-    name: Test on ${{ matrix.name }}, Python 3.14
+    name: Test on ${{ matrix.name }}, Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: macOS Apple silicon, os: macos-latest }
-          - { name: macOS Intel, os: macos-15-intel }
-          - { name: Linux Arm, os: ubuntu-24.04-arm }
+          # Every version the README lists for Windows, beside the 3.14 tested on
+          # every push. Server 2022 is built on Windows 10's code (build 20348):
+          # the nearest GitHub has to it.
+          - { name: Windows, os: windows-latest, python: "3.12" }
+          - { name: Windows, os: windows-latest, python: "3.13" }
+          - { name: Windows, os: windows-latest, python: "3.15" }
+          - { name: Windows Server 2022, os: windows-2022, python: "3.14" }
+          - { name: macOS Apple silicon, os: macos-latest, python: "3.14" }
+          - { name: macOS Intel, os: macos-15-intel, python: "3.14" }
+          - { name: Linux Arm, os: ubuntu-24.04-arm, python: "3.14" }
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
+          python-version: ${{ matrix.python }}
           cache: pip
 
       - name: Install

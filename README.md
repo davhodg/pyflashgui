@@ -99,13 +99,13 @@ Without it pyflashgui stops as it starts, naming the package that is missing.
 
 | System | Tested with |
 |---|---|
-| Windows 10 or 11, x86-64 | Python 3.14 and 3.15 |
+| Windows 10 or 11, x86-64 | Python 3.12 to 3.15 |
 | Windows 10 or 11, x86-64, with the [installer](https://github.com/davhodg/pyflashgui/releases/latest) | its own Python 3.14: nothing else to install |
 | Linux, x86-64 | Python 3.12 to 3.15 |
 | Linux, ARM64 (glibc 2.39 or later: Ubuntu 24.04, Debian 13, Raspberry Pi OS trixie) | Python 3.14 |
 | macOS, Apple silicon or Intel | Python 3.14 |
 
-CI tests Windows and Linux on x86-64 on every push, and Linux on ARM64 and macOS for each release. Linux on ARM64 and macOS have not yet been tried with a real probe. On macOS pyflashgui is installed with pip; the launchers in a clone are for Windows and Linux.
+CI tests Python 3.14 on Windows, and Linux on x86-64, on every push, and the rest for each release. Linux on ARM64 and macOS have not yet been tried with a real probe. On macOS pyflashgui is installed with pip; the launchers in a clone are for Windows and Linux.
 
 ## Probes
 

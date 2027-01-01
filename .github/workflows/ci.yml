@@ -20,11 +20,11 @@ permissions:
   contents: read
 
 jobs:
-  # The supported range, and the Python after it. The installer's Python runs
-  # on both platforms, and on Windows 10 as well as 11, because platform differences (Qt, threads, USB) are
-  # what actually bite. The rest run on Linux: bugs that appear only on one
-  # Python are real, but they are rarely platform specific. 3.15 is the newest:
-  # PySide6 allows it from 6.12.
+  # Every push: Windows once, on the installer's Python, and Linux, whose runners
+  # are quick, on every supported Python: bugs that appear only on the oldest
+  # are real, but they are rarely platform specific. The other Windows
+  # versions, Linux on Arm and macOS run before a release (platforms below),
+  # and nothing is published until they have passed.
   test:
     name: Test on ${{ matrix.os }}, Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
@@ -32,11 +32,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, python: "3.15" }
           - { os: windows-latest, python: "3.14" }
-          # Server 2022 is built on Windows 10's code (build 20348): the
-          # nearest GitHub has to the Windows 10 pyflashgui still runs on.
-          - { os: windows-2022, python: "3.14" }
           - { os: ubuntu-latest, python: "3.15" }
           - { os: ubuntu-latest, python: "3.14" }
           - { os: ubuntu-latest, python: "3.13" }  # what current Debian, Ubuntu and Fedora ship
@@ -79,12 +75,12 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python -m pyflashgui --selftest
 
-  # macOS and Linux on Arm, the other supported systems, and Windows on Arm,
-  # which is not one, each from a workflow of its own: where something may be
-  # published -- a release tag, or a run by hand, which is the check before
-  # tagging -- and for a pull request, whose author most likely cannot try
-  # those machines before it is merged. Nothing waits for either: a failure
-  # there is looked into, not a reason to hold a release back.
+  # The rest of the supported systems, and Windows on Arm, which is not one, each
+  # from a workflow of its own: where something may be published -- a release
+  # tag, or a run by hand, which is the check before tagging -- and for a pull
+  # request, whose author most likely cannot try those machines before it is
+  # merged. The installer and publishing wait for the supported systems, and not
+  # for Windows on Arm: a failure there is looked into, and holds nothing back.
   platforms:
     name: More platforms
     if: >-
@@ -105,7 +101,7 @@ jobs:
   # the workflow by hand from the Actions tab.
   package:
     name: Windows installer
-    needs: test
+    needs: [test, platforms]
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     # Publishing the release is the one write in the workflow. The repository
@@ -192,7 +188,7 @@ jobs:
   # files get attestations of where they were built. Each index needs a
   # publisher registered for workflow ci.yml and the environment named below.
   #
-  # After every test run, on Windows and Linux, *and* the installer build, so
+  # After every test run but Windows on Arm's, *and* the installer build, so
   # nothing reaches PyPI with no installer beside it. The other way about can
   # happen: the installer's release is made before this job starts, so a run
   # that stops here leaves a release with no package behind it, and this job
@@ -205,7 +201,7 @@ jobs:
     # A plain name: GitHub shows an expression here unevaluated whenever the
     # job is skipped, which is on every ordinary push.
     name: Publish to PyPI or TestPyPI
-    needs: [test, package]
+    needs: [test, platforms, package]
     if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment:
