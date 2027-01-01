@@ -2,7 +2,7 @@ name: More platforms
 
 # The supported systems that an ordinary push does not test: the other Pythons on
 # Windows, Windows Server 2022, macOS on Apple silicon and Intel, and Linux on
-# Arm. Windows on Arm has a workflow of its own, windows-arm.yml.
+# ARM. Windows on ARM has a workflow of its own, windows-arm.yml.
 #
 # Called by ci.yml for every release tag, every run by hand and every pull
 # request. The installer and publishing wait for it, so a release is not made
@@ -42,8 +42,8 @@ jobs:
           - { name: macOS Apple silicon, os: macos-latest, python: "3.15" }
           - { name: macOS Intel, os: macos-15-intel, python: "3.14" }
           - { name: macOS Intel, os: macos-15-intel, python: "3.15" }
-          - { name: Linux Arm, os: ubuntu-24.04-arm, python: "3.14" }
-          - { name: Linux Arm, os: ubuntu-24.04-arm, python: "3.15" }
+          - { name: Linux ARM, os: ubuntu-24.04-arm, python: "3.14" }
+          - { name: Linux ARM, os: ubuntu-24.04-arm, python: "3.15" }
     steps:
       - uses: actions/checkout@v7
 

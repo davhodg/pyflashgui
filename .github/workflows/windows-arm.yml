@@ -1,29 +1,35 @@
-name: Windows on Arm
+name: Windows on ARM
 
-# Windows 11 on Arm, which is not a supported system: kept apart from
+# Windows 11 on ARM, which is not a supported system: kept apart from
 # platforms.yml, whose machines are. Tried to see whether it still works, so
 # that a change which breaks it is noticed, not to claim it.
 #
 # x64 Python, run by Windows' own emulation: capstone, cmsis-pack-manager,
-# hidapi and libusb-package, which pyOCD needs, have no Windows Arm download,
-# so an Arm Python cannot install pyflashgui without building them. The x64
+# hidapi and libusb-package, which pyOCD needs, have no Windows ARM download,
+# so an ARM Python cannot install pyflashgui without building them. The x64
 # Python is what works on such a machine.
 #
-# Called by ci.yml for every release tag, every run by hand and every pull
-# request, as platforms.yml is. Publishing does not wait for it. On its own,
-# on demand: Actions tab > Windows on Arm > Run workflow, or
+# It runs for every release tag, every pull request and on demand, apart from
+# ci.yml: nothing waits for it, and a failure here does not mark a release run
+# as failed. On demand: Actions tab > Windows on ARM > Run workflow, or
 #
 #   gh workflow run windows-arm.yml
 on:
-  workflow_call:
+  push:
+    tags: ["v*"]
+  pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   test:
-    name: Test on Windows Arm, x64 Python ${{ matrix.python }}
+    name: Test on Windows ARM, x64 Python ${{ matrix.python }}
     runs-on: windows-11-arm
     strategy:
       fail-fast: false

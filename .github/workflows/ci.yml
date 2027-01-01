@@ -23,7 +23,7 @@ jobs:
   # Every push: Windows once, on the installer's Python, and Linux, whose runners
   # are quick, on every supported Python: bugs that appear only on the oldest
   # are real, but they are rarely platform specific. The other Windows
-  # versions, Linux on Arm and macOS run before a release (platforms below),
+  # versions, Linux on ARM and macOS run before a release (platforms below),
   # and nothing is published until they have passed.
   test:
     name: Test on ${{ matrix.os }}, Python ${{ matrix.python }}
@@ -75,25 +75,17 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python -m pyflashgui --selftest
 
-  # The rest of the supported systems, and Windows on Arm, which is not one, each
-  # from a workflow of its own: where something may be published -- a release
-  # tag, or a run by hand, which is the check before tagging -- and for a pull
-  # request, whose author most likely cannot try those machines before it is
-  # merged. The installer and publishing wait for the supported systems, and not
-  # for Windows on Arm: a failure there is looked into, and holds nothing back.
+  # The rest of the supported systems, from their own workflow (Windows on ARM,
+  # which is not one, has one that runs apart, windows-arm.yml): where something
+  # may be published -- a release tag, or a run by hand, which is the check
+  # before tagging -- and for a pull request, whose author most likely cannot try
+  # those machines before it is merged. The installer and publishing wait for it.
   platforms:
     name: More platforms
     if: >-
       startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
       || github.event_name == 'pull_request'
     uses: ./.github/workflows/platforms.yml
-
-  windows-arm:
-    name: Windows on Arm
-    if: >-
-      startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
-      || github.event_name == 'pull_request'
-    uses: ./.github/workflows/windows-arm.yml
 
   # The installer is only built for a release: nothing about the packaging
   # changes between tags, and nobody installs from an ordinary push. Push a
@@ -188,7 +180,7 @@ jobs:
   # files get attestations of where they were built. Each index needs a
   # publisher registered for workflow ci.yml and the environment named below.
   #
-  # After every test run but Windows on Arm's, *and* the installer build, so
+  # After every test run but Windows on ARM's, *and* the installer build, so
   # nothing reaches PyPI with no installer beside it. The other way about can
   # happen: the installer's release is made before this job starts, so a run
   # that stops here leaves a release with no package behind it, and this job
