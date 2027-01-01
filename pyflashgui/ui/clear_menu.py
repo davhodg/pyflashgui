@@ -70,7 +70,7 @@ def save_text(text: QPlainTextEdit, ctx: Context, name: str) -> None:
     except OSError as exc:
         ctx.events.error(f"Could not write {path}: {exc}")
         return
-    ctx.events.information(f"{name or 'Text'} written to {path}")
+    ctx.events.done(f"{name or 'Text'} written to {path}")
 
 
 def add(text: QPlainTextEdit, ctx: Context | None = None, name: str = "") -> QPlainTextEdit:

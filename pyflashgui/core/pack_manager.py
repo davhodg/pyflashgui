@@ -171,8 +171,7 @@ class PackManager(QObject):
             self.events.error(str(exc))
         else:
             message = f"Removed {pack}."
-            self.events.information(message)
-            self.events.announce(message)
+            self.events.done(message)
             self.progress.emit(message)
             self.changed.emit()
         self.refresh()

@@ -43,7 +43,7 @@ from pyflashgui.core.context import Context
 from pyflashgui.core.flasher import Flasher, size_text
 from pyflashgui.core.images import Image, Segment
 from pyflashgui.core.memory_map import region_at
-from pyflashgui.ui import fonts, icons
+from pyflashgui.ui import announce, fonts, icons
 from pyflashgui.ui.bytes_table import BytesTable
 from pyflashgui.ui.crop_dialog import CropDialog
 from pyflashgui.ui.files_view import Entry, parse_address, save_entry
@@ -563,6 +563,11 @@ class MemoryView(QWidget):
         )
         self.table.scrollTo(index, QAbstractItemView.PositionAtCenter)
 
+    def _tell(self, text: str) -> None:
+        """What became of Go to or Find, shown beside them and said aloud."""
+        self.found.setText(text)
+        announce.say_now(self, text)
+
     def go_to(self) -> None:
         """Go to the address typed, if it is one that is shown."""
         data, pieces = self.model.data_read, self.model.segments
@@ -571,10 +576,10 @@ class MemoryView(QWidget):
         typed = self.goto.text().strip()
         address = parse_address(typed)
         if address is None:
-            self.found.setText(f"{typed!r} is not an address: it wants hexadecimal.")
+            self._tell(f"{typed!r} is not an address: it wants hexadecimal.")
         elif (offset := self.model.offset_of(address)) is None:
             start, end = pieces[0].address, max(s.end for s in pieces) - 1
-            self.found.setText(
+            self._tell(
                 f"0x{address:08X} is not in what was read, which is 0x{start:08X} to 0x{end:08X}."
                 if len(pieces) == 1
                 else f"0x{address:08X} is in none of the {len(pieces)} pieces shown, which are "
@@ -582,20 +587,20 @@ class MemoryView(QWidget):
             )
         else:
             self._show_offset(offset)
-            self.found.setText(f"At 0x{address:08X}.")
+            self._tell(f"At 0x{address:08X}.")
 
     def _wanted(self) -> bytes | None:
         """The bytes Find is to look for; None, having said why, if there are none."""
         typed = self.find.text()
         if not typed:
-            self.found.setText("")
+            self._tell("")
             return None
         if self.find_as.currentText() == AS_TEXT:
             # As the Text column shows them: one byte to a character.
             return typed.encode("latin-1", "replace")
         wanted = parse_bytes(typed)
         if wanted is None:
-            self.found.setText(
+            self._tell(
                 f"{typed!r} is not bytes in hexadecimal: two digits to a byte, such as "
                 "DE AD BE EF. To look for the letters themselves, choose Text."
             )
@@ -638,7 +643,7 @@ class MemoryView(QWidget):
                 at = self._before(wanted, len(data))
         if at < 0:
             self._found_at = None
-            self.found.setText("Not found in what was read.")
+            self._tell("Not found in what was read.")
             return
         # Said only when there was somewhere to go round from: the first
         # search of all starts at the start and goes round nothing.
@@ -648,7 +653,7 @@ class MemoryView(QWidget):
         where = f"Found at 0x{self.model.address_of(at):08X}"
         if went_round:
             where += ", having gone round from the " + ("end" if forwards else "start")
-        self.found.setText(where + ".")
+        self._tell(where + ".")
 
     def find_next(self) -> None:
         self._find(forwards=True)
@@ -703,7 +708,7 @@ class MemoryView(QWidget):
         self._show_comparison(made)
         if quiet:
             if made.different:
-                self._to_difference(True)
+                self._to_difference(True, aloud=False)
             return
         found = comparison_text(made, self.model.address_of)
         # The line in the pane starts "Compared with ...", which in the log,
@@ -714,12 +719,15 @@ class MemoryView(QWidget):
             self.ctx.events.warning(said)
         elif made.different:
             self.ctx.events.error(said)
-            self._to_difference(True)
+            self._to_difference(True, aloud=False)
         else:
             self.ctx.events.good(said)
 
-    def _to_difference(self, forwards: bool) -> None:
-        """Go to the next stretch of bytes that differ, or the one before."""
+    def _to_difference(self, forwards: bool, aloud: bool = True) -> None:
+        """Go to the next stretch of bytes that differ, or the one before.
+
+        Not ``aloud`` as a comparison is made, whose result is said instead.
+        """
         made = self.model.comparison
         if made is None:
             return
@@ -732,7 +740,11 @@ class MemoryView(QWidget):
             return
         self._difference_at = at
         self._show_offset(at)
-        self.found.setText(difference_text(made, self.model.data_read, at, self.model.address_of))
+        text = difference_text(made, self.model.data_read, at, self.model.address_of)
+        if aloud:
+            self._tell(text)
+        else:
+            self.found.setText(text)
 
     def _erased_said(self) -> int:
         """What the target says its flash reads as erased, where this was read."""

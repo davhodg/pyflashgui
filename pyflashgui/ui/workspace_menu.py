@@ -34,7 +34,7 @@ from PySide6.QtWidgets import (
 
 from pyflashgui.core import workspaces
 from pyflashgui.core.context import Context
-from pyflashgui.ui import explain, icons, messages
+from pyflashgui.ui import announce, explain, icons, messages
 from pyflashgui.ui.dialog import Dialog
 
 NEW_TIP = (
@@ -237,6 +237,7 @@ class ManageWorkspaces(Dialog):
             messages.warning(self, "That name will not do", str(exc))
             return
         self._fill()
+        self._say_done(f"{old} renamed to {workspaces.clean(new)}")
 
     def _delete(self) -> None:
         name = self.selected()
@@ -257,3 +258,8 @@ class ManageWorkspaces(Dialog):
             messages.warning(self, "Cannot delete that one", str(exc))
             return
         self._fill()
+        self._say_done(f"{name} deleted")
+
+    def _say_done(self, what: str) -> None:
+        """Said past the list, which is filled again and goes to its first row."""
+        announce.say_after_focus(self, f"{what}. {self.selected()} is highlighted.")

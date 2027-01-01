@@ -103,6 +103,11 @@ class EventLog(QObject):
         """Something that was wrong is right again."""
         self.post(message, GOOD)
 
+    def done(self, message: str) -> None:
+        """Something asked for is done, and nothing else would say so aloud."""
+        self.information(message)
+        self.announce(message)
+
     def announce(self, message: str) -> None:
         """Have a screen reader say that something somebody started has ended.
 

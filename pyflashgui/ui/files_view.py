@@ -539,7 +539,7 @@ class FilesView(QWidget):
             added.append(entry)
             self._watch(entry.path)
             if entry.image is not None:
-                self.ctx.events.information(f"Added {entry.image.summary()}")
+                self.ctx.events.done(f"Added {entry.image.summary()}")
         self._changed()
         if added:
             self._highlight(len(self.entries) - 1)
@@ -724,7 +724,7 @@ class FilesView(QWidget):
         entry.read()
         opens = first and entry.image is not None
         if opens:
-            self.ctx.events.information(f"Added {entry.image.summary()}")
+            self.ctx.events.done(f"Added {entry.image.summary()}")
         self._changed()
         if opens:
             self.opened.emit(entry)

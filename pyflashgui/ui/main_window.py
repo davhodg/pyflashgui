@@ -34,7 +34,7 @@ from pyflashgui.backends import jlink_backend
 from pyflashgui.backends.base import TargetInfo
 from pyflashgui.core import shortcut, timing, workspaces
 from pyflashgui.core.context import Context
-from pyflashgui.core.events import ERROR, GOOD, PROBLEMS, EventLog, with_level, with_time
+from pyflashgui.core.events import GOOD, PROBLEMS, EventLog, with_level, with_time
 from pyflashgui.core.excepthook import ExceptionLogger
 from pyflashgui.core.flasher import Flasher, size_text
 from pyflashgui.core.library_log import LibraryLog
@@ -830,7 +830,7 @@ class MainWindow(QMainWindow):
             return
         QSettings().setValue(COMMANDER_SETTING, path)
         jlink_backend.set_commander(path)
-        self.events.information(f"J-Link Commander is {path}.")
+        self.events.done(f"J-Link Commander is {path}.")
         self.flasher.refresh_targets()
         self.flasher.refresh_probes()
 
@@ -849,7 +849,7 @@ class MainWindow(QMainWindow):
             )
             return
         self.probe_bar.choose_target(name)
-        self.events.information(f"The target is {name}.")
+        self.events.done(f"The target is {name}.")
 
     def _read_memory(self) -> None:
         """Ask what to read from the target, and read it."""
@@ -1016,7 +1016,7 @@ class MainWindow(QMainWindow):
 
     def _forget_folders(self) -> None:
         count = folders.forget_all(self.ctx)
-        self.events.information(
+        self.events.done(
             "Every file dialog opens where it starts again."
             if count
             else "No folders were being remembered."
@@ -1024,7 +1024,7 @@ class MainWindow(QMainWindow):
 
     def _ask_again(self) -> None:
         self.confirm.forget_everything()
-        self.events.information("Every confirmation will be asked again.")
+        self.events.done("Every confirmation will be asked again.")
 
     def _add_shortcut(self, place: str = shortcut.IN_MENU) -> None:
         """Tools > Settings > Add shortcut to Start menu, or to desktop."""
@@ -1088,7 +1088,7 @@ class MainWindow(QMainWindow):
         if at_end:
             bar.setValue(bar.maximum())
         if level in PROBLEMS or level == GOOD:
-            self.announcer.say(with_level(message, level), urgent=level == ERROR)
+            self.announcer.say(with_level(message, level))
         if level in PROBLEMS:
             self.recent_problems.append((f"{datetime.now():%H:%M:%S}", level, message))
             self._surface_log()

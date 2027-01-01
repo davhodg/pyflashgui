@@ -655,10 +655,7 @@ class Flasher(QObject):
         )
 
     def _say_done(self, said: str) -> None:
-        """The end of something asked for that is no more than information: in
-        the Event Log, and said by a screen reader, which good news is already."""
-        self.events.information(said)
-        self.events.announce(said)
+        self.events.done(said)
 
     def _reset_done(self, said: str, note: str | None) -> None:
         self._say_done(said)

@@ -160,7 +160,7 @@ def heard(app, monkeypatch):
     announcer = announce.Announcer(window)
     said = []
     monkeypatch.setattr(announce.Announcer, "is_heard", staticmethod(lambda: True))
-    monkeypatch.setattr(announcer, "_announce", lambda text, urgent: said.append((text, urgent)))
+    monkeypatch.setattr(announcer, "_announce", said.append)
     yield announcer, said
     window.deleteLater()
 
@@ -168,16 +168,16 @@ def heard(app, monkeypatch):
 def test_what_comes_close_together_is_said_together_and_not_all_of_it(heard):
     announcer, said = heard
     for i in range(10):
-        announcer.say(f"failure {i}", urgent=i == 4)
+        announcer.say(f"failure {i}")
         announcer.say(f"failure {i}")
     announcer._gather.timeout.emit()
-    ((text, urgent),) = said
+    (text,) = said
     assert "failure 0" in text and "failure 9" not in text
-    assert text.count("failure 0") == 1 and urgent
+    assert text.count("failure 0") == 1
     assert str(10 - announce.AT_MOST) in text
     announcer.say("one more")
     announcer._gather.timeout.emit()
-    assert said[-1] == ("one more", False), "and the next starts afresh"
+    assert said[-1] == "one more", "and the next starts afresh"
 
 
 def test_only_the_first_line_is_said_and_not_at_any_length():
@@ -277,18 +277,47 @@ def test_a_screen_reader_is_given_the_row_and_not_every_row_of_a_dump(window, mo
 def test_an_announcement_is_taken_by_qt(app):
     window = QWidget()
     for urgent in (False, True):
-        announce.Announcer(window)._announce("said", urgent)
+        announce.say_now(window, "said", urgent)
 
 
 def test_problems_good_news_and_the_end_of_a_job_are_said_and_chatter_is_not(window, monkeypatch):
     said = []
-    monkeypatch.setattr(window.announcer, "say", lambda text, urgent=False: said.append(urgent))
+    monkeypatch.setattr(window.announcer, "say", said.append)
     window.events.information("chatter")
     assert not said
     window.events.warning("odd")
     window.events.error("broken")
     window.events.good("right again")
-    assert said == [False, True, False]
+    window.events.done("Added a file")
+    assert said == ["Warning: odd", "Error: broken", "right again", "Added a file"]
+
+
+def test_what_find_and_go_to_come_to_is_said(window, monkeypatch):
+    window._show_memory(0x1000, bytes(64), "")
+    said, view = [], window.memory_view
+    monkeypatch.setattr(announce, "say_now", lambda _from, text, urgent=True: said.append(text))
+    view.find.setText("FF")
+    view.find_next()
+    view.goto.setText("1010")
+    view.go_to()
+    assert said == ["Not found in what was read.", "At 0x00001010."]
+
+
+def test_a_workspace_deleted_is_said_past_the_list_filled_again(app, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+
+    from pyflashgui.core import workspaces
+    from pyflashgui.ui import messages
+    from pyflashgui.ui.workspace_menu import ManageWorkspaces
+
+    workspaces.create("spare")
+    dialog, said = ManageWorkspaces(None, current=workspaces.DEFAULT), []
+    monkeypatch.setattr(announce, "say_after_focus", lambda _from, text: said.append(text))
+    monkeypatch.setattr(messages, "warning", lambda *_a, **_k: QMessageBox.Yes)
+    names = [dialog.list.item(i).data(Qt.UserRole) for i in range(dialog.list.count())]
+    dialog.list.setCurrentRow(names.index("spare"))
+    dialog._delete()
+    assert said == [f"spare deleted. {dialog.selected()} is highlighted."]
 
 
 def test_the_end_of_a_reset_is_said_though_it_is_only_information(window):

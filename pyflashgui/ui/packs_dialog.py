@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (
 from pyflashgui.backends.pyocd_packs import Device, Pack
 from pyflashgui.core.context import Context
 from pyflashgui.core.pack_manager import PackManager
-from pyflashgui.ui import folders, icons, messages
+from pyflashgui.ui import announce, folders, icons, messages
 from pyflashgui.ui.dialog import Dialog
 
 INTRODUCTION = (
@@ -351,6 +351,7 @@ class PacksDialog(Dialog):
         if (device := self.selected_device()) is not None and device.pack.address:
             QApplication.clipboard().setText(device.pack.address)
             self.status.setText(f"Copied {device.pack.address}")
+            announce.say_now(self, self.status.text())
 
     # --- what is installed -----------------------------------------------------------
     def _show_packs(self, packs: list[Pack], fetched: datetime | None) -> None:

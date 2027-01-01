@@ -122,7 +122,7 @@ def test_save_all_comes_after_select_all_and_writes_the_whole_pane(app, tmp_path
 
     said = []
     events = SimpleNamespace(
-        information=lambda m: said.append(("info", m)), error=lambda m: said.append(("error", m))
+        done=lambda m: said.append(("info", m)), error=lambda m: said.append(("error", m))
     )
     ctx = SimpleNamespace(events=events, user_dir=tmp_path)
     text = QPlainTextEdit("first line\nsecond line")
@@ -155,7 +155,7 @@ def test_save_all_cancelled_writes_nothing(app, tmp_path, monkeypatch):
     monkeypatch.setattr(folders, "save_file", lambda *a, **k: "")
     said = []
     ctx = SimpleNamespace(
-        events=SimpleNamespace(information=said.append, error=said.append), user_dir=tmp_path
+        events=SimpleNamespace(done=said.append, error=said.append), user_dir=tmp_path
     )
     clear_menu.save_text(QPlainTextEdit("a line"), ctx, "Console output")
     assert said == [] and list(tmp_path.iterdir()) == []

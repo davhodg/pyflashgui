@@ -29,7 +29,7 @@ from pyflashgui.backends import jlink_backend, pyocd_packs
 from pyflashgui.core.flasher import size_text
 from pyflashgui.core.memory_map import FLASH
 from pyflashgui.core.updates import BUG_REPORT_PAGE
-from pyflashgui.ui import folders, fonts, icons
+from pyflashgui.ui import announce, folders, fonts, icons
 from pyflashgui.ui.dialog import Dialog
 from pyflashgui.ui.memory_view import ERASED_KEY
 
@@ -256,6 +256,7 @@ class DiagnosticsDialog(Dialog):
 
     def copy_to_clipboard(self) -> None:
         QGuiApplication.clipboard().setText(self.report())
+        announce.say_now(self, "Report copied")
 
     def report_a_bug(self) -> None:
         """GitHub's bug form, in the browser."""
@@ -278,4 +279,4 @@ class DiagnosticsDialog(Dialog):
         except OSError as exc:
             self._ctx.events.error(f"Could not write {path}: {exc}")
             return
-        self._ctx.events.information(f"Diagnostics written to {path}")
+        self._ctx.events.done(f"Diagnostics written to {path}")

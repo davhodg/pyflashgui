@@ -119,17 +119,15 @@ class Announcer(QObject):
         super().__init__(window)
         self._window = window
         self._waiting: list[str] = []
-        self._urgent = False
         self._gather = QTimer(self, singleShot=True, interval=GATHER_MS, timeout=self._send)
 
-    def say(self, text: str, urgent: bool = False) -> None:
-        """Have it said, shortly. ``urgent`` breaks into what is being said."""
+    def say(self, text: str) -> None:
+        """Have it said, shortly."""
         if not self.is_heard():
             return
         line = first_line(text)
         if line and line not in self._waiting:
             self._waiting.append(line)
-            self._urgent |= urgent
         if self._waiting and not self._gather.isActive():
             self._gather.start()
 
@@ -140,11 +138,13 @@ class Announcer(QObject):
 
     def _send(self) -> None:
         said, more = self._waiting[:AT_MOST], len(self._waiting) - AT_MOST
-        urgent, self._waiting, self._urgent = self._urgent, [], False
+        self._waiting = []
         if more > 0:
             said.append(f"And {more} more.")
-        self._announce("\n".join(said), urgent)
+        self._announce("\n".join(said))
 
-    def _announce(self, text: str, urgent: bool) -> None:
+    def _announce(self, text: str) -> None:
         # From the window in use: a screen reader may not listen to one behind it.
-        say_now(QApplication.activeWindow() or self._window, text, urgent)
+        # All of it urgent: Narrator drops what is not while it is talking, and
+        # it is, of wherever the focus went when a dialog or a menu closed.
+        say_now(QApplication.activeWindow() or self._window, text)
