@@ -131,9 +131,14 @@ class SpeedBox(ListBox):
         return max((self.fontMetrics().horizontalAdvance(text) for text in texts), default=0)
 
     def sizeHint(self) -> QSize:
-        texts = [self.itemText(i) for i in range(self.count())]
-        hint = super().sizeHint()
-        hint.setWidth(hint.width() - self._wide(texts) + self._wide([self.short(t) for t in texts]))
+        # Worked out here and not from Qt's own width, which stays what it was
+        # when the box was first shown, whatever its items have become.
+        hint, option = super().sizeHint(), QStyleOptionComboBox()
+        self.initStyleOption(option)
+        wide = self._wide([self.short(self.itemText(i)) for i in range(self.count())])
+        contents = QSize(wide, hint.height())
+        style = self.style()
+        hint.setWidth(style.sizeFromContents(QStyle.CT_ComboBox, option, contents, self).width())
         return hint
 
     def minimumSizeHint(self) -> QSize:

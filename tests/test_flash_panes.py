@@ -737,6 +737,21 @@ def test_the_speed_box_is_no_wider_than_the_speed(app):
     assert box.currentText() == "Default (1 MHz)", "what a screen reader says"
 
 
+def test_the_speed_still_fits_when_the_default_gets_longer_with_the_box_on_screen(app):
+    """Reported: 4 MHz was cut down to 4. Qt keeps the width a box was first shown at."""
+    box, fresh = probe_bar.SpeedBox(), probe_bar.SpeedBox()
+    box.addItems(["Default", "100 kHz", "4 MHz"])
+    box.show()
+    app.processEvents()
+    box.sizeHint()  # as a toolbar does, and what Qt then keeps
+    box.setItemText(0, "Default (1 MHz)")
+    fresh.addItems(["Default (1 MHz)", "100 kHz", "4 MHz"])
+    plain = probe_bar.ListBox()
+    plain.addItems(["1 MHz", "100 kHz", "4 MHz"])
+    assert box.sizeHint() == fresh.sizeHint() == plain.sizeHint()
+    box.close()
+
+
 def test_looking_for_probes_is_shown_while_it_goes_on(window, monkeypatch):
     from pyflashgui.backends.base import BackendError
 
