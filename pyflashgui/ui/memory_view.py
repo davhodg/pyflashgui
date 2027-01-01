@@ -508,6 +508,7 @@ class MemoryView(QWidget):
         # And what it was compared with was compared with that.
         self._show_comparison(None)
         self.summary.setText(self._summary())
+        self.table.setAccessibleName(f"The bytes of {self.title() or 'a file or a read'}")
         self._enable()
 
     def _summary(self) -> str:

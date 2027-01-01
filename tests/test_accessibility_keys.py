@@ -264,7 +264,9 @@ def test_a_screen_reader_is_given_the_row_and_not_every_row_of_a_dump(window, mo
     offered = QAccessible.queryAccessibleInterface(table)
     assert offered.childCount() == 0 and offered.role() == QAccessible.Role.List
     said = offered.text(QAccessible.Text.Name)
-    assert said.startswith("The bytes of a file or a read. 00001010, 51 52 53")
+    assert said.startswith(
+        f"The bytes of {window.memory_view.title()}. Address 00001010, Bytes 51 52 53"
+    )
     heard = []
     monkeypatch.setattr(announce, "say_now", lambda _from, text, urgent=True: heard.append(text))
     monkeypatch.setattr(QAccessible, "isActive", staticmethod(lambda: True))
@@ -275,7 +277,8 @@ def test_a_screen_reader_is_given_the_row_and_not_every_row_of_a_dump(window, mo
         QTest.keyClick(table, Qt.Key_Down)
     QTest.qWait(300)
     (said,) = heard  # and not the row gone through on the way
-    assert said == table.row_text() and said.startswith("00001030, ")
+    assert said == table.row_text() and said.startswith("Address 00001030, Bytes ")
+    assert ", Text " in said
 
 
 def test_an_announcement_is_taken_by_qt(app):

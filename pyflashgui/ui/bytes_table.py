@@ -11,7 +11,7 @@ said when it changes.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QItemSelection, QModelIndex, QTimer
+from PySide6.QtCore import QItemSelection, QModelIndex, Qt, QTimer
 from PySide6.QtGui import QAccessible, QAccessibleInterface
 from PySide6.QtWidgets import QAbstractItemView, QAccessibleWidget, QTableView
 from shiboken6 import isValid
@@ -40,11 +40,14 @@ class BytesTable(QTableView):
         if model is None or not at.isValid():
             return ""
         cells = (
-            str(model.index(at.row(), column).data() or "").strip()
+            (
+                model.headerData(column, Qt.Horizontal),
+                str(model.index(at.row(), column).data() or "").strip(),
+            )
             for column in range(model.columnCount())
             if not self.isColumnHidden(column)
         )
-        return ", ".join(cell for cell in cells if cell)
+        return ", ".join(f"{heading} {cell}" for heading, cell in cells if cell)
 
     # Past QTableView's own, which tell a screen reader of a cell it is not offered.
     def currentChanged(self, current: QModelIndex, previous: QModelIndex) -> None:
