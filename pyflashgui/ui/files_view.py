@@ -627,8 +627,7 @@ class FilesView(QWidget):
             self._changed()
             self._highlight(min(last, len(self.entries) - 1))
             what = gone[0].name if len(gone) == 1 else f"{len(gone)} entries"
-            # After the row now highlighted, and so not cut off by it.
-            announce.say_now(self.table, f"{what} removed from the list", urgent=False)
+            announce.say_after_focus(self.table, f"{what} removed from the list")
         for entry in gone:
             self.removed.emit(entry)
 

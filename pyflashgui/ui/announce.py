@@ -33,9 +33,9 @@ LONGEST = 200
 SPOKEN_NAME = "Py Flash GUI"
 #: The name on its own, and not as part of a path, an address or a file's name.
 _NAME = re.compile(rf"(?<![\w./\\-]){re.escape(APP_NAME)}(?![\w/\\-]|\.\w)")
-#: How long after a message box opens its text is said, so that its title and
-#: the button with the focus are said first.
-BOX_MS = 500
+#: How long after the focus moves something else is said, a message box's text
+#: among it. Any sooner, and what now has the focus is said instead of it.
+AFTER_FOCUS_MS = 500
 
 
 def spoken(text: str) -> str:
@@ -66,6 +66,11 @@ def say_now(source: QWidget, text: str, urgent: bool = True) -> None:
         QAccessible.updateAccessibility(event)
 
 
+def say_after_focus(source: QWidget, text: str) -> None:
+    """Have it said once what has just been given the focus has been."""
+    QTimer.singleShot(AFTER_FOCUS_MS, source, lambda: say_now(source, text, urgent=False))
+
+
 def say_tick(source: QWidget, on: bool) -> None:
     """Have a tick in a list said as it is changed.
 
@@ -83,7 +88,7 @@ class _BoxReader(QTimer):
     """
 
     def __init__(self, box: QMessageBox) -> None:
-        super().__init__(box, interval=BOX_MS)
+        super().__init__(box, interval=AFTER_FOCUS_MS)
         self.timeout.connect(self._look)
         box.finished.connect(self.stop)
         self.start()

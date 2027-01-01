@@ -45,7 +45,7 @@ def test_a_screen_reader_says_the_notice_once_and_its_title_keeps_still(app, mon
     release = threading.Event()
     monkeypatch.setattr(QAccessible, "isActive", staticmethod(lambda: bool(hearing)))
     monkeypatch.setattr(announce, "say_now", lambda _box, text, urgent=True: said.append(text))
-    monkeypatch.setattr(announce, "BOX_MS", 20)
+    monkeypatch.setattr(announce, "AFTER_FOCUS_MS", 20)
     monkeypatch.setattr(confirm, "TICK_MS", 20)
 
     def answer(box):

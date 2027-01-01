@@ -256,10 +256,14 @@ def test_a_tick_and_a_removal_are_said(window, tmp_path, monkeypatch):
     monkeypatch.setattr(announce, "say_now", lambda _from, text, urgent=True: said.append(text))
     files.table.item(0, FILE).setCheckState(Qt.Unchecked)
     files.table.item(0, FILE).setCheckState(Qt.Checked)
+    monkeypatch.setattr(announce, "AFTER_FOCUS_MS", 20)
     files._highlight(0)
     files.remove_button.click()
+    assert len(said) == 2, "not until the row now highlighted has been"
+    wait_for(lambda: len(said) == 3)
     files.table.selectAll()
     files.remove_button.click()
+    wait_for(lambda: len(said) == 4)
     assert said == [
         "Not checked",
         "Checked",
