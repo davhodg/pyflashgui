@@ -5,9 +5,11 @@
 import threading
 from pathlib import Path
 
+from PySide6.QtGui import QAccessible
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QMessageBox, QProgressDialog
 
-from pyflashgui.ui import confirm
+from pyflashgui.ui import announce, confirm
 from pyflashgui.ui.confirm import accept_notice
 
 
@@ -36,6 +38,31 @@ def test_it_cannot_be_switched_off(app, monkeypatch):
     assert accept_notice()
     assert accept_notice()
     assert seen == [None, None], "no tick box, and shown again the next time"
+
+
+def test_a_screen_reader_says_the_notice_once_and_its_title_keeps_still(app, monkeypatch):
+    said, titles, hearing = [], [], []
+    release = threading.Event()
+    monkeypatch.setattr(QAccessible, "isActive", staticmethod(lambda: bool(hearing)))
+    monkeypatch.setattr(announce, "say_now", lambda _box, text, urgent=True: said.append(text))
+    monkeypatch.setattr(announce, "BOX_MS", 20)
+    monkeypatch.setattr(confirm, "TICK_MS", 20)
+
+    def answer(box):
+        box.windowTitleChanged.connect(titles.append)
+        QTest.qWait(100)
+        assert not said, "nothing to hear it yet"
+        hearing.append(True)
+        QTest.qWait(60)
+        titles.clear()
+        QTest.qWait(150)
+        release.set()
+        return QMessageBox.Ok
+
+    monkeypatch.setattr(QMessageBox, "exec", answer)
+    assert accept_notice(while_shown=lambda: release.wait(5))
+    assert said == [confirm.NOTICE]
+    assert not titles
 
 
 def test_the_slow_half_of_starting_up_happens_behind_it(app, monkeypatch):

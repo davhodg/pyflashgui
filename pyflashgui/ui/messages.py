@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QMessageBox, QWidget
 
-from pyflashgui.ui import icons
+from pyflashgui.ui import announce, icons
 
 Button = QMessageBox.StandardButton
 
@@ -37,6 +37,7 @@ def show(
     box.setInformativeText(text)
     if default != QMessageBox.NoButton:
         box.setDefaultButton(default)
+    announce.read_out(box)
     return Button(icons.on_buttons(box).exec())
 
 

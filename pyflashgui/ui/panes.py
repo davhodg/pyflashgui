@@ -43,7 +43,7 @@ from PySide6.QtWidgets import (
 
 from pyflashgui import APP_NAME
 from pyflashgui.core.context import Context
-from pyflashgui.ui import fonts
+from pyflashgui.ui import announce, fonts
 from pyflashgui.ui.detached import DetachedPane
 from pyflashgui.ui.pane_bar import PaneBar
 
@@ -583,7 +583,7 @@ class Panes(QObject):
         self.ctx.settings.set("panes.titles", titles)
         dock.setWindowTitle(title)
         if (window := self.detached.get(name)) is not None:
-            window.setWindowTitle(f"{title} - {APP_NAME}")
+            announce.set_title(window, f"{title} - {APP_NAME}")
         self.changed.emit()
 
     def set_default_title(self, name: str, title: str) -> None:

@@ -14,9 +14,13 @@ much of it, since twenty failures in a second are one piece of news.
 
 from __future__ import annotations
 
+import re
+
 from PySide6.QtCore import QObject, QTimer
 from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
+
+from pyflashgui import APP_NAME
 
 #: How long to wait for more, so a burst is one announcement.
 GATHER_MS = 400
@@ -24,6 +28,25 @@ GATHER_MS = 400
 AT_MOST = 3
 #: And how much of each: a traceback or a block of bytes is for reading.
 LONGEST = 200
+#: The name of the program as a voice can say it: run together it comes out as
+#: one word nobody would know.
+SPOKEN_NAME = "Py Flash GUI"
+#: The name on its own, and not as part of a path, an address or a file's name.
+_NAME = re.compile(rf"(?<![\w./\\-]){re.escape(APP_NAME)}(?![\w/\\-]|\.\w)")
+#: How long after a message box opens its text is said, so that its title and
+#: the button with the focus are said first.
+BOX_MS = 500
+
+
+def spoken(text: str) -> str:
+    """``text`` with the name of the program as a voice can say it."""
+    return _NAME.sub(SPOKEN_NAME, text)
+
+
+def set_title(window: QWidget, title: str) -> None:
+    """Title a window whose title has the program's name in it."""
+    window.setWindowTitle(title)
+    window.setAccessibleName(spoken(title))
 
 
 def first_line(text: str) -> str:
@@ -34,13 +57,43 @@ def first_line(text: str) -> str:
 def say_now(source: QWidget, text: str, urgent: bool = True) -> None:
     """Have it said at once and whole, if anything that reads the screen is running."""
     if text and QAccessible.isActive():
-        event = QAccessibleAnnouncementEvent(source, text)
+        event = QAccessibleAnnouncementEvent(source, spoken(text))
         event.setPoliteness(
             QAccessible.AnnouncementPoliteness.Assertive
             if urgent
             else QAccessible.AnnouncementPoliteness.Polite
         )
         QAccessible.updateAccessibility(event)
+
+
+class _BoxReader(QTimer):
+    """Says what a message box says, once, when there is something to hear it.
+
+    Keeps looking while the box is open, since at start-up a screen reader may
+    not have found pyflashgui yet.
+    """
+
+    def __init__(self, box: QMessageBox) -> None:
+        super().__init__(box, interval=BOX_MS)
+        self.timeout.connect(self._look)
+        box.finished.connect(self.stop)
+        self.start()
+
+    def _look(self) -> None:
+        box = self.parent()  # not kept: this would then keep the box for good
+        if box.isVisible() and QAccessible.isActive():
+            self.stop()
+            # Not urgent: that would cut off the title and the button.
+            say_now(box, box.informativeText(), urgent=False)
+
+
+def read_out(box: QMessageBox) -> None:
+    """Have the text under a message box's headline said once the box is open.
+
+    A screen reader says the box's title and the button with the focus, and
+    the text between them is neither.
+    """
+    _BoxReader(box)
 
 
 class Announcer(QObject):

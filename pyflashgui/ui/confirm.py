@@ -41,6 +41,7 @@ import time
 from collections.abc import Callable
 
 from PySide6.QtCore import QEventLoop, QSettings, QTimer
+from PySide6.QtGui import QAccessible
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -49,7 +50,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from pyflashgui.ui import icons
+from pyflashgui.ui import announce, icons
 
 #: Kept outside every workspace, deliberately. See the module docstring.
 AGREED_SETTING = "confirmations/agreed"
@@ -163,6 +164,7 @@ def accept_notice(
     icons.beside(box.button(QMessageBox.Ok), icons.START).setText("Continue")
     icons.beside(box.button(QMessageBox.Cancel), icons.EXIT).setText("Quit")
     box.setDefaultButton(QMessageBox.Ok)
+    announce.read_out(box)
     if while_shown is None:
         return box.exec() == QMessageBox.Ok
     # Painted first, then the slow work: the point is that something is on
@@ -172,7 +174,13 @@ def accept_notice(
     QApplication.processEvents()
     loading.start()
     ticker = QTimer(box)
-    ticker.timeout.connect(lambda: box.setWindowTitle(loading.title(NOTICE_TITLE)))
+
+    def tick() -> None:
+        # A title that changes four times a second is said, or cuts off what
+        # is being said, as often. The loading box says it after Continue.
+        box.setWindowTitle(NOTICE_TITLE if QAccessible.isActive() else loading.title(NOTICE_TITLE))
+
+    ticker.timeout.connect(tick)
     ticker.start(TICK_MS)
     agreed = box.exec() == QMessageBox.Ok
     ticker.stop()
@@ -290,6 +298,7 @@ class Confirmations:
             again = QCheckBox(REMEMBER_LABEL)
             again.setToolTip(REMEMBER_TIP)
             box.setCheckBox(again)
+        announce.read_out(box)
         answer = icons.on_buttons(box).exec()
         box.deleteLater()  # its parent would keep it until the window went
         if answer != QMessageBox.Yes:

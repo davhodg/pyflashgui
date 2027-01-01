@@ -342,3 +342,23 @@ def test_a_list_a_text_and_a_row_of_tabs_are_ringed_once_the_keyboard_is_used(ap
     app.sendPostedEvents(None, QEvent.DeferredDelete)
     parts[0].setFocus()  # with the ring gone along with what it was round
     window.close()
+
+
+# --- the name of the program -----------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("pyflashgui 0.3.0 - bench", "Py Flash GUI 0.3.0 - bench"),
+        ("About pyflashgui.", "About Py Flash GUI."),
+        ("C:/Git/pyflashgui/a.py", "C:/Git/pyflashgui/a.py"),
+        ("pyflashgui.cmd", "pyflashgui.cmd"),
+    ],
+)
+def test_the_name_is_said_as_words_and_a_path_is_left_alone(text, said):
+    assert announce.spoken(text) == said
+
+
+def test_the_window_shows_the_name_and_is_called_it_in_words(window):
+    assert window.windowTitle().startswith("pyflashgui ")
+    name = QAccessible.queryAccessibleInterface(window).text(QAccessible.Name)
+    assert name.startswith("Py Flash GUI ")

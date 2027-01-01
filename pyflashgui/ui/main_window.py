@@ -150,7 +150,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle(window_title())
+        announce.set_title(self, window_title())
         self.resize(DEFAULT_WIDTH, DEFAULT_HEIGHT)
         self.setDockNestingEnabled(True)  # full grid layouts, not just the four edges
 

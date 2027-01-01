@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtWidgets import QMessageBox
 
-from pyflashgui.ui import messages
+from pyflashgui.ui import announce, confirm, messages
 
 PACKAGE = Path(__file__).resolve().parent.parent / "pyflashgui"
 
@@ -71,6 +71,14 @@ def test_buttons_default_and_answer_are_what_the_static_calls_gave(app, shown):
 
     messages.question(None, "Title", "text")
     assert shown["buttons"] == QMessageBox.Yes | QMessageBox.No, "as QMessageBox.question"
+
+
+def test_a_screen_reader_is_given_the_text_of_every_box(app, shown, monkeypatch):
+    read = []
+    monkeypatch.setattr(announce, "read_out", lambda box: read.append(box.informativeText()))
+    messages.warning(None, "Title", "a message")
+    confirm.Confirmations().ask(None, "key", "Title", "a question")
+    assert read == ["a message", "a question"]
 
 
 def test_no_static_message_box_is_left_in_pyflashgui():

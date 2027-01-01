@@ -46,8 +46,8 @@ from pyflashgui.core.updates import (
 from pyflashgui.core.updates import is_newer as version_is_newer
 from pyflashgui.core.worker import Worker
 from pyflashgui.help import manual_text
+from pyflashgui.ui import announce, explain, fonts, icons, messages, theme
 from pyflashgui.ui import diagnostics as diagnostics_report
-from pyflashgui.ui import explain, fonts, icons, messages, theme
 from pyflashgui.ui.diagnostics import DiagnosticsDialog
 from pyflashgui.ui.dialog import Dialog
 
@@ -208,7 +208,7 @@ class ManualDialog(Dialog):
         # not freeze the rest of pyflashgui, and a long page wants maximising.
         self.setWindowFlags(Qt.Window | Qt.WindowMinMaxButtonsHint | Qt.WindowCloseButtonHint)
         self.setModal(False)
-        self.setWindowTitle(f"{APP_NAME} manual")
+        announce.set_title(self, f"{APP_NAME} manual")
         self.resize(860, 700)
         #: Where the reader has been, so that Back goes back rather than home.
         self._history: list[str] = []
@@ -251,10 +251,11 @@ class ManualDialog(Dialog):
             self._history.append(self._page)
         self._page = name
         self._render(text)
-        self.setWindowTitle(
+        announce.set_title(
+            self,
             f"{APP_NAME} manual"
             if name == help_pages.MANUAL
-            else f"{help_pages.title_of(name)} - {APP_NAME} manual"
+            else f"{help_pages.title_of(name)} - {APP_NAME} manual",
         )
         self._update_buttons()
         return True
@@ -278,7 +279,7 @@ class ManualDialog(Dialog):
 class LicenceDialog(Dialog):
     def __init__(self, parent: QMainWindow) -> None:
         super().__init__(parent)
-        self.setWindowTitle(f"{APP_NAME} licences")
+        announce.set_title(self, f"{APP_NAME} licences")
         self.resize(760, 560)
         tabs = QTabWidget()
         for entry in LICENCE_FILES:
@@ -301,7 +302,7 @@ class AboutDialog(Dialog):
 
     def __init__(self, parent: QMainWindow) -> None:
         super().__init__(parent)
-        self.setWindowTitle(f"About {APP_NAME}")
+        announce.set_title(self, f"About {APP_NAME}")
         heading = QLabel(
             f"<h3>{APP_NAME} {__version__}</h3><p>A graphical flash programming tool.</p>"
         )

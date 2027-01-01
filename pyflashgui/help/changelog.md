@@ -58,6 +58,8 @@ since the last version, and comes out in the next one.
   went on to the Files pane, so that *Connected* was not heard and **Disconnect** had to be found.
   Nor does the button go behind the toolbar's arrow as it connects.
 - The box for the target has a name a screen reader can say.
+- A screen reader says the text of the notice at the start and of every question and message, where
+  it said only the title and the button, and says the program's name as words.
 - **Alt+Down** or **F4** opens what is under the arrow beside **Program and verify** and **Reset**,
   which only the mouse could open.
 - **Ctrl+G** in a Memory pane goes to the address box. On Windows it did nothing.

@@ -22,6 +22,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from pyflashgui import APP_NAME
+from pyflashgui.ui import announce
 
 
 class DetachedPane(QWidget):
@@ -42,7 +43,7 @@ class DetachedPane(QWidget):
         #: Set when it was asked and the answer was yes: the pane is to
         #: go, and not to be put away where it can be brought back.
         self.for_good = False
-        self.setWindowTitle(f"{title} - {APP_NAME}")
+        announce.set_title(self, f"{title} - {APP_NAME}")
         self.resize(widget.size() if widget.size().isValid() else self.size())
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
