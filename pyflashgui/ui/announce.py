@@ -67,8 +67,12 @@ def say_now(source: QWidget, text: str, urgent: bool = True) -> None:
 
 
 def say_after_focus(source: QWidget, text: str) -> None:
-    """Have it said once what has just been given the focus has been."""
-    QTimer.singleShot(AFTER_FOCUS_MS, source, lambda: say_now(source, text, urgent=False))
+    """Have it said shortly after the focus has moved.
+
+    Urgent, as Narrator drops what is not while it says what now has the
+    focus. That is cut off, so ``text`` is to name it again if it matters.
+    """
+    QTimer.singleShot(AFTER_FOCUS_MS, source, lambda: say_now(source, text))
 
 
 def say_tick(source: QWidget, on: bool) -> None:

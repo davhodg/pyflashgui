@@ -267,8 +267,8 @@ def test_a_tick_and_a_removal_are_said(window, tmp_path, monkeypatch):
     assert said == [
         "Not checked",
         "Checked",
-        "0.hex removed from the list",
-        "2 entries removed from the list",
+        "0.hex removed from the list. 1.hex is highlighted.",
+        "2 entries removed from the list. The list is empty.",
     ]
     dialog = EraseDialog([Region("flash", FLASH_AT, 0x1000, FLASH)])
     dialog.regions.item(0).setCheckState(Qt.Checked)

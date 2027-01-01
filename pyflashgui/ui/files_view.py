@@ -627,7 +627,9 @@ class FilesView(QWidget):
             self._changed()
             self._highlight(min(last, len(self.entries) - 1))
             what = gone[0].name if len(gone) == 1 else f"{len(gone)} entries"
-            announce.say_after_focus(self.table, f"{what} removed from the list")
+            left = self.entries[self.table.currentRow()].name if self.entries else ""
+            now = f"{left} is highlighted" if left else "The list is empty"
+            announce.say_after_focus(self.table, f"{what} removed from the list. {now}.")
         for entry in gone:
             self.removed.emit(entry)
 
