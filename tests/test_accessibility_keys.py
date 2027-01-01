@@ -262,23 +262,37 @@ def test_a_screen_reader_is_given_the_row_and_not_every_row_of_a_dump(window, mo
     table = window.memory_view.table
     table.setCurrentIndex(table.model().index(1, 0))
     offered = QAccessible.queryAccessibleInterface(table)
-    assert offered.childCount() == 0 and offered.role() == QAccessible.Role.List
-    said = offered.text(QAccessible.Text.Name)
-    assert said.startswith(
-        f"The bytes of {window.memory_view.title()}. Address 0 0 0 0 1 0 1 0, Bytes 51 52 53"
-    )
-    heard = []
-    monkeypatch.setattr(announce, "say_now", lambda _from, text, urgent=True: heard.append(text))
+    assert offered.role() == QAccessible.Role.List and offered.childCount() == 1
+    assert offered.text(QAccessible.Text.Name) == f"The bytes of {window.memory_view.title()}"
+    row = offered.child(0)
+    assert row.role() == QAccessible.Role.ListItem
+    said = row.text(QAccessible.Text.Name)
+    assert said.startswith("Address 0 0 0 0 1 0 1 0, Bytes 51 52 53") and ", Text " in said
+
+
+def test_moving_to_a_row_gives_it_the_focus_and_says_nothing_over_it(window, monkeypatch):
+    """Announced, the rows gone through were all read out, one after another."""
+    window._show_memory(0x1000, bytes(range(65, 91)) * 4, "sim_single")
+    table = window.memory_view.table
+    table.setCurrentIndex(table.model().index(1, 0))
+    said = []
+    monkeypatch.setattr(announce, "say_now", lambda _from, text, urgent=True: said.append(text))
     monkeypatch.setattr(QAccessible, "isActive", staticmethod(lambda: True))
+    window.show()
     window.activateWindow()
+    QApplication.processEvents()
     table.setFocus()
-    heard.clear()
-    for _ in range(2):
+    before = table.current_row()
+    for _ in range(3):
         QTest.keyClick(table, Qt.Key_Down)
-    QTest.qWait(300)
-    (said,) = heard  # and not the row gone through on the way
-    assert said == table.row_text() and said.startswith("Address 00001030, Bytes ")
-    assert ", Text " in said
+    assert table.current_row() is before, "not while the key is held down"
+    QTest.qWait(200)
+    after = table.current_row()
+    assert after is not before, "another thing, for what was being read to be dropped"
+    row = QAccessible.queryAccessibleInterface(after)
+    assert row.text(QAccessible.Text.Name).startswith("Address 0 0 0 0 1 0 4 0")
+    assert row.state().focused and row.rect().height() > 0
+    assert not said
 
 
 def test_an_announcement_is_taken_by_qt(app):
