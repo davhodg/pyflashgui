@@ -89,9 +89,9 @@ rarely platform specific.
 
 `.github/workflows/platforms.yml` tests the rest of the supported systems: the other Pythons on
 Windows, Windows Server 2022 as the closest to Windows 10, macOS on Apple silicon and Intel, and
-Linux on Arm. It runs for a release tag, a run by hand and a pull request, or on its own with
-`gh workflow run platforms.yml`. `windows-arm.yml` runs beside it for Windows on
-Arm, which is not a supported system; nothing waits for that one.
+Linux on Arm, the last three on Python 3.14 and 3.15. It runs for a release tag, a run by hand and a
+pull request, or on its own with `gh workflow run platforms.yml`. `windows-arm.yml` runs beside it
+for Windows on Arm, which is not a supported system; nothing waits for that one.
 
 The installer is built, and the package published, only for a release -- push a `v*` tag, or start
 the workflow by hand from the Actions tab -- and only once everything in `ci.yml` and

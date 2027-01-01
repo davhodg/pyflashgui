@@ -31,13 +31,19 @@ jobs:
           # Every version the README lists for Windows, beside the 3.14 tested on
           # every push. Server 2022 is built on Windows 10's code (build 20348):
           # the nearest GitHub has to it.
+          # Each system is tested on the installer's Python and on the newest, so
+          # that moving to it holds no surprises.
           - { name: Windows, os: windows-latest, python: "3.12" }
           - { name: Windows, os: windows-latest, python: "3.13" }
           - { name: Windows, os: windows-latest, python: "3.15" }
           - { name: Windows Server 2022, os: windows-2022, python: "3.14" }
+          - { name: Windows Server 2022, os: windows-2022, python: "3.15" }
           - { name: macOS Apple silicon, os: macos-latest, python: "3.14" }
+          - { name: macOS Apple silicon, os: macos-latest, python: "3.15" }
           - { name: macOS Intel, os: macos-15-intel, python: "3.14" }
+          - { name: macOS Intel, os: macos-15-intel, python: "3.15" }
           - { name: Linux Arm, os: ubuntu-24.04-arm, python: "3.14" }
+          - { name: Linux Arm, os: ubuntu-24.04-arm, python: "3.15" }
     steps:
       - uses: actions/checkout@v7
 
