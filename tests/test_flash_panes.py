@@ -8,12 +8,13 @@ import time
 import bincopy
 import pytest
 from PySide6.QtCore import QCoreApplication, QSettings, Qt
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QDialog, QMessageBox, QPushButton
+from PySide6.QtGui import QIcon, QPalette
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QDialog, QLineEdit, QMessageBox, QPushButton
 
 from pyflashgui import backends
 from pyflashgui.core.events import ERROR, GOOD, INFORMATION, WARNING
-from pyflashgui.ui import files_view, probe_bar
+from pyflashgui.ui import files_view, probe_bar, theme
 from pyflashgui.ui.files_view import ADDRESS, END, FILE, FORMAT, SIZE, parse_address
 
 PROBE = "SIM0001"
@@ -203,6 +204,58 @@ def test_removing_takes_it_off_the_list_and_leaves_the_file(window, tmp_path):
     files.remove_button.click()
     assert files.table.rowCount() == 0
     assert (tmp_path / "app.hex").exists()
+
+
+def test_delete_takes_off_the_highlighted_row_and_not_the_ticked_ones(window, tmp_path):
+    files, table = window.files_view, window.files_view.table
+    paths = [hex_file(tmp_path, f"{n}.hex", FLASH_AT + n * 64, bytes(16)) for n in range(4)]
+    files.add_files(paths)
+
+    def highlighted():
+        return [files.entries[row].name for row in files._selected()]
+
+    assert highlighted() == ["3.hex"], "what was just added"
+    window.show()
+    window.activateWindow()
+    QApplication.processEvents()
+    table.setFocus()
+    files._highlight(1)
+    table.item(1, FILE).setCheckState(Qt.Unchecked)
+    QTest.keyClick(table, Qt.Key_Delete)
+    assert [e.name for e in files.entries] == ["0.hex", "2.hex", "3.hex"]
+    assert highlighted() == ["2.hex"], "the one that took its place"
+    files._highlight(0)
+    table.item(1, FILE).setSelected(True)
+    QTest.keyClick(table, Qt.Key_Delete)
+    assert highlighted() == ["3.hex"]
+    QTest.keyClick(table, Qt.Key_Delete)
+    QTest.keyClick(table, Qt.Key_Delete)
+    assert not files.entries and not files.remove_button.isEnabled()
+    assert all((tmp_path / f"{n}.hex").exists() for n in range(4))
+
+
+def test_a_row_is_always_highlighted_and_looks_it_wherever_the_focus_is(window, tmp_path):
+    files, table = window.files_view, window.files_view.table
+    files.add_files([hex_file(tmp_path, f"{n}.hex", FLASH_AT + n * 64, bytes(16)) for n in (0, 1)])
+    table.clearSelection()  # as a click below the rows does
+    QApplication.processEvents()
+    assert files._selected() == [1] and files.remove_button.isEnabled()
+    theme.keep_highlight(QApplication.instance())
+    palette = table.palette()
+    for role in (QPalette.Highlight, QPalette.HighlightedText):
+        assert palette.color(QPalette.Inactive, role) == palette.color(QPalette.Active, role)
+
+
+def test_delete_while_an_address_is_typed_is_for_the_address(window, tmp_path):
+    files, table = window.files_view, window.files_view.table
+    (tmp_path / "a.bin").write_bytes(bytes(16))
+    files.add_files([str(tmp_path / "a.bin")])
+    window.show()
+    window.activateWindow()
+    QApplication.processEvents()
+    table.editItem(table.item(0, ADDRESS))
+    QTest.keyClick(table.findChild(QLineEdit), Qt.Key_Delete)
+    assert len(files.entries) == 1
 
 
 def test_the_list_comes_back_with_the_workspace(window, tmp_path):
@@ -748,7 +801,9 @@ def test_the_speed_still_fits_when_the_default_gets_longer_with_the_box_on_scree
     fresh.addItems(["Default (1 MHz)", "100 kHz", "4 MHz"])
     plain = probe_bar.ListBox()
     plain.addItems(["1 MHz", "100 kHz", "4 MHz"])
-    assert box.sizeHint() == fresh.sizeHint() == plain.sizeHint()
+    assert box.sizeHint() == fresh.sizeHint()
+    # To a pixel or so: how Qt rounds the width of a text differs by system.
+    assert 0 <= box.sizeHint().width() - plain.sizeHint().width() <= 2
     box.close()
 
 

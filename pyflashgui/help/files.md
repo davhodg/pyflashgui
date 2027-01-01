@@ -6,7 +6,7 @@ The **Files** pane is the list of what is open, a map of where it lands, and the
 
 ## The list
 
-**Add...** puts a firmware file on the list, and **Read...** puts what it reads from the target there, as *Read 1*, *Read 2* and so on. Each row says what it is, where it came from, the addresses it runs from and to, and its size. **Remove** takes the selected ones off: a file itself is left alone, and a read that has not been saved is asked about first.
+**Add...** puts a firmware file on the list, and **Read...** puts what it reads from the target there, as *Read 1*, *Read 2* and so on. Each row says what it is, where it came from, the addresses it runs from and to, and its size. **Remove**, or the Delete key in the list, takes the highlighted rows off, whether or not they are ticked: click a row to highlight it, and Ctrl+click for more than one. The file itself is not deleted, and a read that has not been saved is asked about first. What has just been added is highlighted, and there is always one that is.
 
 Each has a tick: only what is ticked is programmed, verified and shown in the [memory map](memory-map.md) underneath. A file is ticked when it is added. **A read is not**, since most are made to be looked at; tick one to write it to a target like a file, beside the files or instead of them. The files are kept in the workspace, so programming a product is choosing its workspace and pressing **Program**. What was read is in memory until it is saved, and is not kept.
 

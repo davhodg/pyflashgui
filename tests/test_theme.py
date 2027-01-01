@@ -4,7 +4,7 @@
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QSettings, Qt
-from PySide6.QtGui import QFont, QFontMetrics
+from PySide6.QtGui import QFont, QFontMetrics, QPalette
 from PySide6.QtWidgets import (
     QCheckBox,
     QStyle,
@@ -84,6 +84,12 @@ class App:
         from PySide6.QtWidgets import QApplication
 
         return QApplication.font()
+
+    def palette(self):
+        return QPalette()
+
+    def setPalette(self, palette, kind):
+        self.palettes = {kind: palette}
 
 
 @pytest.mark.parametrize(

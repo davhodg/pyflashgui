@@ -23,6 +23,8 @@ since the last version, and comes out in the next one.
   Tab, and reads out what Ctrl+F1 and Ctrl+Shift+F1 show.
 - A line is drawn round the list, text or tabs with the focus once the keyboard is used.
 - The Event Log says when a script is run, with its path.
+- The **Delete** key in the Files list takes the highlighted rows off it, as **Remove** does. What
+  has just been added or read is highlighted, and the tooltip says which rows go.
 
 ### Changed
 
@@ -57,6 +59,8 @@ since the last version, and comes out in the next one.
 - From the keyboard, the button pressed keeps the focus while what it started is done: **Connect**
   went on to the Files pane, so that *Connected* was not heard and **Disconnect** had to be found.
   Nor does the button go behind the toolbar's arrow as it connects.
+- The highlighted rows of a list still look highlighted when something else has the focus, and in
+  the Files list one always is: a click below the rows left every button for them greyed.
 - The box for the target has a name a screen reader can say.
 - A screen reader says the text of the notice at the start and of every question and message, where
   it said only the title and the button, and says the program's name as words.

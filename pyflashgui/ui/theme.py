@@ -23,7 +23,7 @@ the whole window would reflow; with one style, light and dark are colours only.
 from __future__ import annotations
 
 from PySide6.QtCore import QSettings, Qt
-from PySide6.QtGui import QAction, QActionGroup, QFontMetrics
+from PySide6.QtGui import QAction, QActionGroup, QFontMetrics, QPalette
 from PySide6.QtWidgets import QApplication, QItemEditorFactory, QMenu, QWidget
 
 from pyflashgui import resources
@@ -100,6 +100,7 @@ def apply(choice: str, app: QApplication | None = None) -> None:
         _followed.add(id(app))
         hints.colorSchemeChanged.connect(lambda _scheme: recolour(app))
         app.fontChanged.connect(lambda _font: size_to_text(app))
+    keep_highlight(app)
 
 
 def style_name(app: QApplication | None = None) -> str:
@@ -182,6 +183,20 @@ def recolour(app: QApplication) -> None:
     """
     app.setStyleSheet("")
     size_to_text(app)
+    keep_highlight(app)
+
+
+def keep_highlight(app: QApplication) -> None:
+    """Have a list's highlighted rows look so when the focus is elsewhere.
+
+    On Windows the colour for that is all but the background's, so the rows
+    that the buttons beside a list act on could not be told from the others
+    once one of the buttons, or anything else, had the focus.
+    """
+    now, kept = app.palette(), QPalette()
+    for role in (QPalette.Highlight, QPalette.HighlightedText):
+        kept.setBrush(QPalette.Inactive, role, now.brush(QPalette.Active, role))
+    app.setPalette(kept, "QAbstractItemView")
 
 
 def size_to_text(app: QApplication) -> None:

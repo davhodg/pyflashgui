@@ -23,6 +23,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import QFileSystemWatcher, Qt, QTimer, Signal
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QDialog,
@@ -276,6 +277,9 @@ class FilesView(QWidget):
             header.setSectionResizeMode(column, QHeaderView.ResizeToContents)
         self.table.itemChanged.connect(self._on_item_changed)
         self.table.itemSelectionChanged.connect(self._enable)
+        # Once Qt is done with the click or the key that it came from.
+        for moved in (self.table.itemSelectionChanged, self.table.currentCellChanged):
+            moved.connect(self._keep_one_highlighted, Qt.QueuedConnection)
         self.table.itemDoubleClicked.connect(self._on_double_click)
 
         self.add_button = icons.beside(QPushButton("Add..."), icons.ADD)
@@ -283,10 +287,15 @@ class FilesView(QWidget):
         self.add_button.clicked.connect(self._add_dialog)
         self.remove_button = icons.beside(QPushButton("Remove"), icons.REMOVE)
         self.remove_button.setToolTip(
-            "Take the selected off the list. A file is kept; a read that has not\n"
-            "been saved is asked about first."
+            "Take the highlighted rows off the list, whether or not they are ticked.\n"
+            "Click a row to highlight it, or Ctrl+click for more than one. The Delete\n"
+            "key in the list does the same. The file itself is not deleted, and a\n"
+            "read that has not been saved is asked about first."
         )
         self.remove_button.clicked.connect(self.remove_selected)
+        delete = QShortcut(QKeySequence(Qt.Key_Delete), self.table, self.remove_button.click)
+        delete.setContext(Qt.WidgetShortcut)  # not while an address is typed in the list
+        delete.setAutoRepeat(False)  # held down, it would empty the list
         self.show_button = icons.beside(QPushButton("Show"), icons.VIEW)
         self.show_button.setToolTip(
             "Show the bytes of the selected in a Memory pane. Double-clicking one\ndoes the same."
@@ -495,6 +504,7 @@ class FilesView(QWidget):
             entry.read()
             self._watch(entry.path)
         self._fill()
+        self._keep_one_highlighted()
 
     def _save(self) -> None:
         self.ctx.settings.set(
@@ -531,6 +541,8 @@ class FilesView(QWidget):
             if entry.image is not None:
                 self.ctx.events.information(f"Added {entry.image.summary()}")
         self._changed()
+        if added:
+            self._highlight(len(self.entries) - 1)
         for entry in added:
             if entry.image is not None:
                 self.opened.emit(entry)
@@ -578,23 +590,42 @@ class FilesView(QWidget):
         )
         self.entries.append(entry)
         self._changed()
+        self._highlight(len(self.entries) - 1)
         self.opened.emit(entry)
         return entry
 
     def _selected(self) -> list[int]:
         return sorted({index.row() for index in self.table.selectedIndexes()})
 
+    def _highlight(self, row: int) -> None:
+        """Have this row, and no other, be what the buttons under the list are for."""
+        self.table.clearSelection()
+        if row >= 0:
+            self.table.setCurrentCell(row, FILE)
+
+    def _keep_one_highlighted(self) -> None:
+        """Highlight the row with the box round it, when no row is highlighted.
+
+        A click below the rows takes the highlight off and leaves the box, and
+        Tab into the list gives a row the box alone: it then looked chosen,
+        with every button for it greyed.
+        """
+        if self.entries and not self._selected():
+            self._highlight(max(self.table.currentRow(), 0))
+
     def remove_selected(self) -> None:
-        gone = []
+        gone, last = [], 0
         for row in reversed(self._selected()):
             entry = self.entries[row]
             if not may_discard(self, self.ctx, entry, "Remove without saving?"):
                 continue
             gone.append(self.entries.pop(row))
+            last = row
             if entry.path in self._watcher.files():
                 self._watcher.removePath(entry.path)
         if gone:
             self._changed()
+            self._highlight(min(last, len(self.entries) - 1))
         for entry in gone:
             self.removed.emit(entry)
 

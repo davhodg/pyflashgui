@@ -488,8 +488,7 @@ def test_closing_a_pane_asks_nothing_and_what_it_showed_can_be_shown_again(windo
     gone(window, "memory")
     files = window.files_view
     assert [e.name for e in files.entries] == ["Read 1"] and files.entries[0].unsaved
-    assert not files.show_button.isEnabled(), "nothing is selected to show"
-    select(files, 0)
+    assert files.show_button.isEnabled(), "what was just read is highlighted"
     files.show_button.click()
     assert window.panes.instances("memory") == ["memory"]
     assert window.memory_view.model.data_read[:8] == b"firmware"
