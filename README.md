@@ -31,7 +31,6 @@ There are three options:
 
 1. **With pip** -- from [PyPI](https://pypi.org/project/pyflashgui/), into whichever Python environment you choose. Python 3.12 or newer is needed.
 
-
    To install it:
 
    ```
@@ -98,13 +97,13 @@ Without it pyflashgui stops as it starts, naming the package that is missing.
 
 ## Supported systems
 
-| System | Python |
+| System | Tested with |
 |---|---|
-| Windows 10 or 11, x86-64 | 3.12 to 3.15 |
+| Windows 10 or 11, x86-64 | Python 3.14 and 3.15 |
 | Windows 10 or 11, x86-64, with the [installer](https://github.com/davhodg/pyflashgui/releases/latest) | its own Python 3.14: nothing else to install |
-| Linux, x86-64 | 3.12 to 3.15 |
-| Linux, ARM64 (glibc 2.39 or later: Ubuntu 24.04, Debian 13, Raspberry Pi OS trixie) | 3.14 |
-| macOS, Apple silicon or Intel | 3.14 |
+| Linux, x86-64 | Python 3.12 to 3.15 |
+| Linux, ARM64 (glibc 2.39 or later: Ubuntu 24.04, Debian 13, Raspberry Pi OS trixie) | Python 3.14 |
+| macOS, Apple silicon or Intel | Python 3.14 |
 
 CI tests Windows and Linux on x86-64 on every push, and Linux on ARM64 and macOS for each release. Linux on ARM64 and macOS have not yet been tried with a real probe. On macOS pyflashgui is installed with pip; the launchers in a clone are for Windows and Linux.
 
@@ -145,13 +144,31 @@ A USB isolator between the PC and the probe breaks a ground loop between them. [
 
 ## Built with
 
-| Package | For | Licence |
-|---|---|---|
-| [PySide6](https://www.qt.io/qt-for-python) (Essentials) | the windows | LGPL-3.0 |
-| [pyOCD](https://pyocd.io) | probes, targets and flash algorithms | Apache-2.0 |
+pyflashgui is Apache-2.0 and is a pure-Python application on top of these packages, each used unmodified under its own licence. The LGPL components stay separate, replaceable packages, as the LGPL requires.
+
+| Package | Used for | Licence |
+|---------|----------|---------|
+| [Python](https://www.python.org) | Runtime | PSF-2.0 |
+| [PySide6-Essentials](https://www.qt.io/qt-for-python) | GUI toolkit (Qt for Python) | LGPL-3.0 (used under LGPL) |
+| [shiboken6](https://www.qt.io/qt-for-python) | Qt binding runtime used by PySide6 | LGPL-3.0 (used under LGPL) |
+| [pyOCD](https://pyocd.io) | Probes, targets and flash algorithms | Apache-2.0 |
+| [libusb](https://libusb.info), through [libusb-package](https://github.com/pyocd/libusb-package) | USB access to probes, for pyOCD | LGPL-2.1 (used under LGPL) |
 | [bincopy](https://github.com/eerimoq/bincopy) | Intel HEX, S-record and binary files | MIT |
 
+pyOCD brings packages of its own, which `THIRD-PARTY-NOTICES.txt`, beside each release's installer, lists with their licences.
+
 The icons beside the words on buttons and menu items are Microsoft's [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons), MIT, shipped with pyflashgui as files rather than a package.
+
+Only LGPL Qt modules are used. pyflashgui depends on **PySide6-Essentials** rather than the full PySide6, so the GPL-only add-on modules (Qt Charts, Qt Data Visualization and the rest) are never installed.
+
+## Code signing policy
+
+The Windows releases are not code-signed for now, so Windows SmartScreen warns about the
+installer: *More info > Run anyway* goes past it. Where an unsigned program is a problem --
+a company machine that blocks them, say -- install with pip instead (`pip install pyflashgui`,
+above), which SmartScreen does not apply to. Signing is intended, and
+[CODE_SIGNING.md](CODE_SIGNING.md) is the policy -- what will be signed and how, the team
+roles, and the privacy policy.
 
 ## Contributing
 

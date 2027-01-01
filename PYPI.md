@@ -37,8 +37,6 @@ pip install --upgrade pyflashgui
 
 Windows and Linux on x86-64, Linux on ARM64 (a Raspberry Pi with a 64-bit system, for one) and macOS on Apple silicon or Intel: the [README](https://github.com/davhodg/pyflashgui#supported-systems) has the Python versions for each.
 
-**Python 3.15 on Windows is not supported yet:** libraries pyOCD needs there have not been released for 3.15. Use 3.14, 3.13 or 3.12 until they have.
-
 On Linux, Qt needs a system library to draw the window, and Debian, Ubuntu, Linux Mint and the like often leave it out:
 
 ```

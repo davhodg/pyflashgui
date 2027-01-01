@@ -25,5 +25,9 @@ without your say: from a file meant to be data (a firmware image, a workspace's 
 CMSIS-Pack or the list of packs, or a page of the manual), or from another user on the same
 computer.
 
+pyflashgui goes online only when asked: *Help > Check for updates*, fetching the list of packs or
+installing one in *Tools > pyOCD device packs*, and opening a web page you chose. Anything else is
+a fault to report.
+
 Scripts run from *File > Run script...* and the Python Console are code, and run as code: that
 is by design.

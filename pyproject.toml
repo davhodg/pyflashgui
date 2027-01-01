@@ -43,21 +43,22 @@ classifiers = [
     "Topic :: Software Development :: Embedded Systems",
     "Topic :: System :: Hardware",
 ]
+# The lowest versions are the ones CI last passed with, raised at each
+# release: CI installs the newest, so nothing older is tested.
 dependencies = [
     # Essentials, not the full PySide6: the "addons" wheel is the rest of Qt
     # (3D, Charts, Multimedia, WebEngine), which pyflashgui never imports, and
-    # the GPL-only modules live there too. 6.8 for choosing light or dark
-    # (QStyleHints.setColorScheme).
-    "PySide6-Essentials>=6.8",
+    # the GPL-only modules live there too.
+    "PySide6-Essentials>=6.12.1",
     # Probes, targets and flash algorithms. 0.45 is the first to say it
     # supports Python 3.14, and has the RP2350 as a built-in target; 0.46
     # gives a pack's flash region what its flash routine says erased reads
     # as -- 00 for an XMC4500 -- and fills the rest of a page written to
     # with it.
-    "pyocd>=0.46",
+    "pyocd>=0.47.0",
     # Intel HEX, Motorola S-record and raw binary. pyOCD reads HEX and binary
     # itself and not S-record, and the memory map wants all three read one way.
-    "bincopy>=20.0",
+    "bincopy>=20.1.1",
 ]
 
 [project.urls]

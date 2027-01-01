@@ -20,6 +20,10 @@ the linter must pass.
 `pyflashgui/help/changelog.md`, in the group it belongs to: Added, Changed, Deprecated, Removed,
 Fixed or Security. A release's description is taken from it.
 
+**The manual says what the application does.** It is the Markdown in `pyflashgui/help`, shown
+under *Help > Documentation* and read as it is on GitHub. A change to how something behaves
+changes its page.
+
 **Anything that can disturb equipment asks first.** Erasing, programming and resetting a
 target all go through pyflashgui's confirmations. A new action of that kind does the same.
 
@@ -79,13 +83,13 @@ the code already says what.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs the tests and lint on every push: the latest Python on Windows and
-Linux, and the oldest supported Python on Linux as well, since bugs that only appear on the floor
-are real but rarely platform specific. `.github/workflows/platforms.yml` adds macOS on Apple
-silicon and Intel and Linux on Arm, and `windows-arm.yml` Windows on Arm, which is not a supported
-system, for each release, each run by hand and each pull request; publishing waits for neither.
-The installer is built only for a release -- push a `v*` tag, or start the workflow by hand from
-the Actions tab.
+`.github/workflows/ci.yml` runs the tests and lint on every push, to any branch: the latest Python
+on Windows and Linux, and the oldest supported Python on Linux as well, since bugs that only appear
+on the floor are real but rarely platform specific. `.github/workflows/platforms.yml` adds macOS on
+Apple silicon and Intel and Linux on Arm, and `windows-arm.yml` Windows on Arm, which is not a
+supported system, for each release, each run by hand and each pull request; publishing waits for
+neither. The installer is built only for a release -- push a `v*` tag, or start the workflow by hand
+from the Actions tab.
 
 `python build/screenshots.py` regenerates `pyflashgui/help/main-window.png`, the screenshot in the
 README and on PyPI, from the simulated probe. Run it when what the main window

@@ -29,6 +29,7 @@ since the last version, and comes out in the next one.
   dialogs open tall enough for it.
 - **Connect** stays in sight at large text: the boxes before it in the toolbar narrow when room is
   short, and *Stop when connecting* is after it.
+- The lowest versions of the libraries pyflashgui needs are the ones it is tested with, among them PySide6 6.12.1 and pyOCD 0.47.
 - The speed box shows only the speed, and its list says which is the default.
 - **Opening the list of probes always looks again** for what is plugged in, and says so in the list
   while it does. *Find probes*, which did the same, has gone.

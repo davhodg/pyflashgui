@@ -19,9 +19,9 @@ is aimed for, not a claim of conformance to a standard.
 
 ## Known limitations
 
-- With large text or a narrow window, what follows *Connect* can be behind the arrow at the end of
-  the toolbar, and at 200 % text in a window under 1280 pixels wide, *Connect* too. Tab
-  reaches the arrow, and Space opens it.
+- With large text or a narrow window, the toolbar may not fit on one row. A small button then
+  appears at its right-hand end: three dots on Windows 11, an arrow in other styles. Click it, or
+  reach it with Tab and press Space, and the rest of the toolbar opens on a second row.
 - With the system's text size turned up, the icons in menus stay their usual size beside the larger
   words. Display scaling enlarges both.
 - At 150 % text and above, the highlight on a selected cell with both a tick box and text covers

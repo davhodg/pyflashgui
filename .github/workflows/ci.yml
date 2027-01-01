@@ -1,8 +1,11 @@
 name: CI
 
 on:
+  # Every branch: work is tested where it is done, before it reaches master.
+  # Only the tests run for a branch; the other systems, the installer and
+  # publishing have conditions of their own below.
   push:
-    branches: [master]
+    branches: ["**"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:

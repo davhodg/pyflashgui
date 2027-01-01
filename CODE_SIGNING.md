@@ -93,6 +93,6 @@ the program and its shortcuts.
 
 Inside pyflashgui, a Start menu entry and a desktop shortcut are added only from
 *Tools > Settings*, when asked for. The
-[README](README.md#uninstalling) says how to uninstall each way of installing pyflashgui.
+[manual](pyflashgui/help/uninstalling.md) says how to uninstall each way of installing pyflashgui.
 Your own files -- workspaces and their settings -- are never removed by uninstalling, and the
 README says where they are.
