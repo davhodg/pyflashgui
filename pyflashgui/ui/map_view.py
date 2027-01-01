@@ -32,7 +32,7 @@ from pyflashgui.core.events import ERROR
 from pyflashgui.core.flasher import size_text
 from pyflashgui.core.images import Image
 from pyflashgui.core.memory_map import Layout, Region, lay_out
-from pyflashgui.ui import fonts, text_colours
+from pyflashgui.ui import announce, fonts, text_colours
 
 HEADINGS = ("Name", "From", "To", "Size", "Region")
 
@@ -247,4 +247,5 @@ class MapView(QWidget):
                 item = QTableWidgetItem(text)
                 if column in (1, 2):
                     item.setFont(mono)
+                    announce.name_cell(item)
                 self.pieces.setItem(row, column, item)

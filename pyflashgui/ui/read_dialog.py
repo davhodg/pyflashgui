@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -24,7 +25,7 @@ from PySide6.QtWidgets import (
 
 from pyflashgui.core.flasher import size_text
 from pyflashgui.core.memory_map import FLASH, GENERIC, Region
-from pyflashgui.ui import fonts, icons
+from pyflashgui.ui import announce, fonts, icons
 from pyflashgui.ui.dialog import Dialog
 
 OTHER = "Another range"
@@ -71,6 +72,11 @@ class ReadDialog(Dialog):
         for region in self._regions:
             self.region.addItem(
                 f"{region.name} ({region.kind}, {size_text(region.length)} at 0x{region.start:08X})"
+            )
+            self.region.setItemData(
+                self.region.count() - 1,
+                announce.spoken(self.region.itemText(self.region.count() - 1)),
+                Qt.AccessibleTextRole,
             )
         self.region.addItem(OTHER)
 

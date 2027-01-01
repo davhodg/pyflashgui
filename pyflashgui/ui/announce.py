@@ -16,9 +16,15 @@ from __future__ import annotations
 
 import re
 
-from PySide6.QtCore import QObject, QTimer
+from PySide6.QtCore import QObject, Qt, QTimer
 from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent
-from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QListWidgetItem,
+    QMessageBox,
+    QTableWidgetItem,
+    QWidget,
+)
 
 from pyflashgui import APP_NAME
 
@@ -38,9 +44,24 @@ _NAME = re.compile(rf"(?<![\w./\\-]){re.escape(APP_NAME)}(?![\w/\\-]|\.\w)")
 AFTER_FOCUS_MS = 500
 
 
+#: A number in hexadecimal: with 0x in front, or the eight digits of an address.
+_HEX = re.compile(r"\b0[xX]([0-9A-Fa-f]{2,})\b|\b([0-9A-F]{8})\b")
+
+
+def _digits(found: re.Match) -> str:
+    marked, bare = found.groups()
+    return f"hex {' '.join(marked)}" if marked else " ".join(bare)
+
+
 def spoken(text: str) -> str:
-    """``text`` with the name of the program as a voice can say it."""
-    return _NAME.sub(SPOKEN_NAME, text)
+    """``text`` as a voice is to say it: the name of the program in words, and
+    an address digit by digit, where 10000000 was said as ten million."""
+    return _HEX.sub(_digits, _NAME.sub(SPOKEN_NAME, text))
+
+
+def name_cell(item: QTableWidgetItem | QListWidgetItem) -> None:
+    """Have a cell with an address in it read digit by digit."""
+    item.setData(Qt.AccessibleTextRole, spoken(item.text()))
 
 
 def set_title(window: QWidget, title: str) -> None:

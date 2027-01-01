@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 from test_flash_panes import connect, idle
 from test_flash_panes import window as window
 
-from pyflashgui.ui import announce, explain, focus_ring, keep_focus
+from pyflashgui.ui import announce, explain, files_view, focus_ring, keep_focus
 
 
 @pytest.fixture(autouse=True)
@@ -265,7 +265,7 @@ def test_a_screen_reader_is_given_the_row_and_not_every_row_of_a_dump(window, mo
     assert offered.childCount() == 0 and offered.role() == QAccessible.Role.List
     said = offered.text(QAccessible.Text.Name)
     assert said.startswith(
-        f"The bytes of {window.memory_view.title()}. Address 00001010, Bytes 51 52 53"
+        f"The bytes of {window.memory_view.title()}. Address 0 0 0 0 1 0 1 0, Bytes 51 52 53"
     )
     heard = []
     monkeypatch.setattr(announce, "say_now", lambda _from, text, urgent=True: heard.append(text))
@@ -395,10 +395,24 @@ def test_a_list_a_text_and_a_row_of_tabs_are_ringed_once_the_keyboard_is_used(ap
         ("About pyflashgui.", "About Py Flash GUI."),
         ("C:/Git/pyflashgui/a.py", "C:/Git/pyflashgui/a.py"),
         ("pyflashgui.cmd", "pyflashgui.cmd"),
+        ("At 0x10000000.", "At hex 1 0 0 0 0 0 0 0."),
+        ("10000000, 16 bytes, 0xFF", "1 0 0 0 0 0 0 0, 16 bytes, hex F F"),
+        ("1,048,576 bytes in 12345 ms", "1,048,576 bytes in 12345 ms"),
     ],
 )
 def test_the_name_is_said_as_words_and_a_path_is_left_alone(text, said):
     assert announce.spoken(text) == said
+
+
+def test_an_address_in_a_list_is_read_digit_by_digit_and_shown_as_it_was(window, tmp_path):
+    from test_flash_panes import FLASH_AT, hex_file
+
+    files = window.files_view
+    files.add_files([hex_file(tmp_path, "a.hex", FLASH_AT, bytes(16))])
+    for table, column in ((files.table, files_view.ADDRESS), (files.map_view.pieces, 1)):
+        assert table.item(0, column).text() == "08000000"
+        index = table.model().index(0, column)
+        assert index.data(Qt.AccessibleTextRole) == "0 8 0 0 0 0 0 0"
 
 
 def test_the_window_shows_the_name_and_is_called_it_in_words(window):

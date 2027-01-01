@@ -73,7 +73,8 @@ class _Offered(QAccessibleWidget):
     def text(self, which: QAccessible.Text) -> str:
         said = super().text(which)
         if which == QAccessible.Text.Name and isValid(self._table):
-            return ". ".join(part for part in (said, self._table.row_text()) if part)
+            said = ". ".join(part for part in (said, self._table.row_text()) if part)
+            return announce.spoken(said)
         return said
 
 

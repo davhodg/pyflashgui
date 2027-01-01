@@ -792,6 +792,7 @@ class FilesView(QWidget):
                 f"{max(s.end for s in image.segments) - 1:08X}" if image and image.segments else ""
             )
             end.setFont(fonts.mono())
+            announce.name_cell(end)
             needs_address = entry.needs_address or (
                 image is None and images.looks_binary(entry.path)
             )
@@ -803,6 +804,7 @@ class FilesView(QWidget):
             else:
                 address = QTableWidgetItem("" if entry.address is None else f"{entry.address:08X}")
             address.setFont(fonts.mono())
+            announce.name_cell(address)
             address.setToolTip(ADDRESS_TIP)
             flags = Qt.ItemIsEnabled | Qt.ItemIsSelectable
             address.setFlags(flags | Qt.ItemIsEditable if is_binary else flags)

@@ -26,6 +26,9 @@ is aimed for, not a claim of conformance to a standard.
   words. Display scaling enlarges both.
 - At 150 % text and above, the highlight on a selected cell with both a tick box and text covers
   the edge of the box.
+- An address in an entry box or a closed drop-down, such as *Address* and *Region* in the Read
+  dialog, may be read by a screen reader as an ordinary number. In an entry box, move through it
+  with the arrow keys to hear each digit.
 
 ## Reporting a barrier
 

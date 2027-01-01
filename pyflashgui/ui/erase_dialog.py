@@ -56,6 +56,7 @@ class EraseDialog(Dialog):
             )
             item.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled)
             item.setCheckState(Qt.Unchecked)
+            announce.name_cell(item)
             self.regions.addItem(item)
         if self._flash:
             rows = min(len(self._flash), 6)
