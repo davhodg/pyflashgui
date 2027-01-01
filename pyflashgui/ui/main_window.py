@@ -34,7 +34,7 @@ from pyflashgui.backends import jlink_backend
 from pyflashgui.backends.base import TargetInfo
 from pyflashgui.core import shortcut, timing, workspaces
 from pyflashgui.core.context import Context
-from pyflashgui.core.events import GOOD, PROBLEMS, EventLog, with_level, with_time
+from pyflashgui.core.events import ERROR, GOOD, PROBLEMS, EventLog, with_level, with_time
 from pyflashgui.core.excepthook import ExceptionLogger
 from pyflashgui.core.flasher import Flasher, size_text
 from pyflashgui.core.library_log import LibraryLog
@@ -1088,7 +1088,7 @@ class MainWindow(QMainWindow):
         if at_end:
             bar.setValue(bar.maximum())
         if level in PROBLEMS or level == GOOD:
-            self.announcer.say(with_level(message, level))
+            self.announcer.say(with_level(message, level), urgent=level == ERROR)
         if level in PROBLEMS:
             self.recent_problems.append((f"{datetime.now():%H:%M:%S}", level, message))
             self._surface_log()

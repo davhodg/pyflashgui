@@ -262,4 +262,4 @@ class ManageWorkspaces(Dialog):
 
     def _say_done(self, what: str) -> None:
         """Said past the list, which is filled again and goes to its first row."""
-        announce.say_after_focus(self, f"{what}. {self.selected()} is highlighted.")
+        announce.say_after_focus(self, f"{what}.")

@@ -11,18 +11,28 @@ said when it changes.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QItemSelection, QModelIndex
+from PySide6.QtCore import QItemSelection, QModelIndex, QTimer
 from PySide6.QtGui import QAccessible, QAccessibleInterface
 from PySide6.QtWidgets import QAbstractItemView, QAccessibleWidget, QTableView
 from shiboken6 import isValid
 
 from pyflashgui.ui import announce
 
+RESTED_MS = 150
+
 
 class BytesTable(QTableView):
     def __init__(self) -> None:
         super().__init__()
+        #: A row is said once the keyboard rests on it: held down, a key would
+        #: have every row it went through said, one after another.
+        self._settled = QTimer(self, singleShot=True, interval=RESTED_MS)
+        self._settled.timeout.connect(self._say_row)
         _offer()
+
+    def _say_row(self) -> None:
+        if self.hasFocus():
+            announce.say_now(self, self.row_text())
 
     def row_text(self) -> str:
         """The row the keyboard is on, in words. Empty when it is on none."""
@@ -40,7 +50,7 @@ class BytesTable(QTableView):
     def currentChanged(self, current: QModelIndex, previous: QModelIndex) -> None:
         QAbstractItemView.currentChanged(self, current, previous)
         if self.hasFocus() and current.row() != previous.row() and QAccessible.isActive():
-            announce.say_now(self, self.row_text())
+            self._settled.start()
 
     def selectionChanged(self, selected: QItemSelection, deselected: QItemSelection) -> None:
         QAbstractItemView.selectionChanged(self, selected, deselected)

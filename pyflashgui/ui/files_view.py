@@ -448,6 +448,10 @@ class FilesView(QWidget):
         self._settle = QTimer(self, singleShot=True, interval=SETTLE_MS)
         self._settle.timeout.connect(self._reread_changed)
 
+        #: Takes what _say_removed added to a row's name off it again.
+        self._plain_names = QTimer(self, singleShot=True, interval=1500)
+        self._plain_names.timeout.connect(self._name_plainly)
+
         flasher.connection_changed.connect(lambda _on: self._enable())
         # Said on choosing another backend, which may not offer the same.
         flasher.regions_changed.connect(self._enable)
@@ -625,13 +629,36 @@ class FilesView(QWidget):
                 self._watcher.removePath(entry.path)
         if gone:
             self._changed()
-            self._highlight(min(last, len(self.entries) - 1))
             what = gone[0].name if len(gone) == 1 else f"{len(gone)} entries"
-            left = self.entries[self.table.currentRow()].name if self.entries else ""
-            now = f"{left} is highlighted" if left else "The list is empty"
-            announce.say_after_focus(self.table, f"{what} removed from the list. {now}.")
+            self._say_removed(f"{what} removed from the list.", min(last, len(self.entries) - 1))
         for entry in gone:
             self.removed.emit(entry)
+
+    def _say_removed(self, said: str, row: int) -> None:
+        """Highlight the row that is next, and have what was removed said with it.
+
+        As part of that row's name, for the moment it is read in, and not as an
+        announcement: one of those was lost to the row being read, or went on
+        over the next row when somebody had already moved there.
+        """
+        if row < 0:
+            announce.say_after_focus(self.table, f"{said} The list is empty.")
+            return
+        # A tick changes as the item does: this is not one.
+        self._filling = True
+        self.table.item(row, FILE).setData(
+            Qt.AccessibleTextRole, f"{said} {self.entries[row].name}"
+        )
+        self._filling = False
+        self._highlight(row)
+        self._plain_names.start()
+
+    def _name_plainly(self) -> None:
+        self._plain_names.stop()
+        self._filling = True
+        for row in range(self.table.rowCount()):
+            self.table.item(row, FILE).setData(Qt.AccessibleTextRole, None)
+        self._filling = False
 
     def show_selected(self) -> None:
         for entry in [self.entries[row] for row in self._selected()]:

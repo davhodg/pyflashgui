@@ -63,8 +63,7 @@ since the last version, and comes out in the next one.
   the Files list one always is: a click below the rows left every button for them greyed.
 - A screen reader says *Checked* or *Not checked* as a tick in a list is changed, and what has been
   removed from the Files list. It also says what Find and *Go to address* come to, files added or
-  written, and workspaces renamed or deleted, and results are no longer lost when the focus moves
-  as they come.
+  written, and workspaces renamed or deleted.
 - The box for the target has a name a screen reader can say.
 - A screen reader says the text of the notice at the start and of every question and message, where
   it said only the title and the button, and says the program's name as words.

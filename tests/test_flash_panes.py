@@ -259,15 +259,20 @@ def test_a_tick_and_a_removal_are_said(window, tmp_path, monkeypatch):
     monkeypatch.setattr(announce, "AFTER_FOCUS_MS", 20)
     files._highlight(0)
     files.remove_button.click()
-    assert len(said) == 2, "not until the row now highlighted has been"
-    wait_for(lambda: len(said) == 3)
+
+    def name():
+        return files.table.item(0, FILE).data(Qt.AccessibleTextRole)
+
+    assert name() == "0.hex removed from the list. 1.hex", "read as the row is, and left with it"
+    assert files.entries[0].enabled, "which is no change to its tick"
+    files._plain_names.timeout.emit()
+    assert name() is None
     files.table.selectAll()
     files.remove_button.click()
-    wait_for(lambda: len(said) == 4)
+    wait_for(lambda: len(said) == 3)
     assert said == [
         "Not checked",
         "Checked",
-        "0.hex removed from the list. 1.hex is highlighted.",
         "2 entries removed from the list. The list is empty.",
     ]
     dialog = EraseDialog([Region("flash", FLASH_AT, 0x1000, FLASH)])
